@@ -68,6 +68,7 @@ AllEn/
 │   ├── components/    # Vue 组件
 |   ├── api/           # api接口
 │   ├── router/        # 路由配置
+|   ├── views/         # 页面组件
 │   └── main.ts        # 入口文件
 ├── vite.config.ts     # Vite 配置文件
 └── package.json       # 项目信息及依赖
