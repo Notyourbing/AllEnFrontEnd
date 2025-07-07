@@ -1,25 +1,48 @@
 <template>
     <el-menu
-      default-active="1"
+
       class="navbar"
       mode="horizontal"
       background-color="#e6f7ff"  
       text-color="#333"           
       active-text-color="#ff66b3"
+      :default-active="activeIndex"
+      @select="onSelect"
     >
-      <el-menu-item index="1">首页</el-menu-item>
-      <el-menu-item index="2">单词记忆</el-menu-item>
-      <el-menu-item index="3">语法练习</el-menu-item>
+      <el-menu-item index="/">首页</el-menu-item>
+      <el-menu-item index="/word_learning">单词学习</el-menu-item>
+      <el-menu-item index="/read_learning">阅读学习</el-menu-item>
       <el-menu-item index="4">听力训练</el-menu-item>
       <el-menu-item index="5">个人中心</el-menu-item>
     </el-menu>
   </template>
   
   <script lang="ts">
-  import { defineComponent } from 'vue'
-  
+  import { defineComponent, ref, onMounted } from 'vue'
+  import {useRoute, useRouter} from 'vue-router'
+
   export default defineComponent({
-    name: 'NavBar'
+    name: 'NavBar',
+    setup() {
+      const router = useRouter();
+      const route = useRoute();
+      // 用于高亮当前路由
+      const activeIndex = ref(route.path);
+
+      // 监听路由变化，更新选中状态
+      onMounted(() => {
+        activeIndex.value = route.path;
+      });
+
+      const onSelect = (index: string) => {
+        if (index !== route.path) {
+          router.push(index);
+          activeIndex.value = index;
+          } 
+      };
+      return { onSelect, activeIndex };
+    }
+
   })
   </script>
   

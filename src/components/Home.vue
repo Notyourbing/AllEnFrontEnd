@@ -3,8 +3,8 @@
     <h2>欢迎来到学习英语系统</h2>
     <p v-if="backendMsg">{{ backendMsg }}</p>
     <div class="actions">
-      <el-button type="primary" @click="goModule('vocabulary')">单词记忆</el-button>
-      <el-button type="success" @click="goModule('grammar')">语法练习</el-button>
+      <el-button type="primary" @click="goModule('vocabulary')">单词学习</el-button>
+      <el-button type="success" @click="goModule('grammar')">阅读学习</el-button>
       <el-button type="warning" @click="goModule('listening')">听力训练</el-button>
     </div>
     <div class="api-demo">

@@ -30,6 +30,8 @@ export default defineComponent({
 #app {
   display: flex;
   flex-direction: column;
+  padding: 0px;
+  min-width: 100vw;
   min-height: 100vh;
   background: #ffe6e6;
 }
