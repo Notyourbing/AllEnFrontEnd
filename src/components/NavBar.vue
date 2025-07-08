@@ -9,11 +9,11 @@
       :default-active="activeIndex"
       @select="onSelect"
     >
-      <el-menu-item index="/">首页</el-menu-item>
-      <el-menu-item index="/word_learning">单词学习</el-menu-item>
-      <el-menu-item index="/read_learning">阅读学习</el-menu-item>
-      <el-menu-item index="4">听力训练</el-menu-item>
-      <el-menu-item index="5">个人中心</el-menu-item>
+      <el-menu-item index="/">Home</el-menu-item>
+      <el-menu-item index="/word_learning">Word</el-menu-item>
+      <el-menu-item index="/read_learning">Reading</el-menu-item>
+      <el-menu-item index="4">Listening</el-menu-item>
+      <el-menu-item index="5">Account</el-menu-item>
     </el-menu>
   </template>
   

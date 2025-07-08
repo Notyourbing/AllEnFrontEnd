@@ -1,11 +1,11 @@
 <template>
   <el-card class="card" shadow="hover">
-    <h2>欢迎来到学习英语系统</h2>
+    <div id = "welcome">Welcome to ALLEN</div>
     <p v-if="backendMsg">{{ backendMsg }}</p>
     <div class="actions">
-      <el-button type="primary" @click="goModule('vocabulary')">单词学习</el-button>
-      <el-button type="success" @click="goModule('grammar')">阅读学习</el-button>
-      <el-button type="warning" @click="goModule('listening')">听力训练</el-button>
+      <el-button type="primary" @click="goModule('vocabulary')">Word Learning</el-button>
+      <el-button type="success" @click="goModule('grammar')">Reading</el-button>
+      <el-button type="warning" @click="goModule('listening')">Listening Practice</el-button>
     </div>
     <div class="api-demo">
       <el-button type="info" @click="callBackend">调用后端</el-button>
@@ -56,9 +56,10 @@ export default defineComponent({
   background: #fff;
 }
 
-.card h2 {
+#welcome {
   margin-bottom: 2vh;
-  font-size: calc(16px + 1vw);
+  font-size: calc(24px + 1vw);
+  font-weight:800;
   color: #ff66b3;
 }
 
