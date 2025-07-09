@@ -7,29 +7,16 @@
         <p>按考试大纲、难度或分类筛选单词，系统记录您的学习进度</p>
       </div>
       
+      <div v-if="!isLearning">
       <!-- 筛选区域 -->
       <el-card class="filter-card" shadow="hover">
-        <div class="filter-section">
+        <div class="filter-section" style="display: flex; justify-content: space-between; align-items: center;">
           <el-select v-model="filters.examType" placeholder="考试大纲" clearable>
             <el-option label="CET-4" value="CET-4"></el-option>
             <el-option label="CET-6" value="CET-6"></el-option>
             <el-option label="考研英语" value="考研英语"></el-option>
             <el-option label="雅思" value="雅思"></el-option>
             <el-option label="托福" value="托福"></el-option>
-          </el-select>
-          
-          <el-select v-model="filters.difficulty" placeholder="难度等级" clearable>
-            <el-option label="初级" value="初级"></el-option>
-            <el-option label="中级" value="中级"></el-option>
-            <el-option label="高级" value="高级"></el-option>
-          </el-select>
-          
-          <el-select v-model="filters.category" placeholder="单词分类" clearable>
-            <el-option label="核心词汇" value="核心词汇"></el-option>
-            <el-option label="高频词汇" value="高频词汇"></el-option>
-            <el-option label="阅读词汇" value="阅读词汇"></el-option>
-            <el-option label="写作词汇" value="写作词汇"></el-option>
-            <el-option label="听力词汇" value="听力词汇"></el-option>
           </el-select>
           
           <el-button-group>
@@ -83,6 +70,8 @@
           </el-button>
         </div>
       </el-card>
+
+      </div>
 
       <!-- 单词卡片列表 -->
       <div v-if="!isLearning" class="word-list">
@@ -154,7 +143,8 @@
             </div>
             
             <div class="center-title">
-              {{ currentWord.text }} ({{ currentWordIndex + 1 }}/{{ wordsToLearn.length }})
+              <!-- {{ currentWord.text }} ({{ currentWordIndex + 1 }}/{{ wordsToLearn.length }}) -->
+              ({{ currentWordIndex + 1 }}/{{ wordsToLearn.length }})
             </div>
             
             <div class="right-actions">
@@ -162,7 +152,7 @@
                 <el-button plain title="上一个" :disabled="currentWordIndex <= 0" @click="prevWord">
                   <el-icon><ArrowLeft /></el-icon>
                 </el-button>
-                <el-button plain>{{ currentModeText }}</el-button>
+                <!-- <el-button plain>{{ currentModeText }}</el-button> -->
                 <el-button plain title="下一个" :disabled="currentWordIndex >= wordsToLearn.length - 1" @click="nextWord">
                   <el-icon><ArrowRight /></el-icon>
                 </el-button>
@@ -742,6 +732,7 @@ export default defineComponent({
   padding: 20px;
   max-width: 1200px;
   margin: 0 auto;
+  width: 100%;
 }
 
 .page-header {
@@ -769,6 +760,11 @@ export default defineComponent({
   gap: 15px;
   align-items: center;
   flex-wrap: wrap;
+  width: 100%;
+}
+
+.filter-section .el-button-group {
+  flex-shrink: 0;
 }
 
 .filter-section .el-select {
@@ -800,12 +796,15 @@ export default defineComponent({
 
 .word-list {
   margin-bottom: 30px;
+  width: 100%;
 }
 
 .word-item {
   height: 100%;
   transition: all 0.3s;
   margin-bottom: 20px;
+  width: 100%;
+  min-width: 0;
 }
 
 .word-item:hover {
@@ -884,6 +883,8 @@ export default defineComponent({
 
 .learning-card {
   border-radius: 12px;
+  width: 100%;
+  min-width: 0;
 }
 
 .detail-header {
@@ -947,19 +948,27 @@ export default defineComponent({
 
 .options {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr; /* 单列布局 */
   gap: 15px;
   margin-top: 20px;
+  width: 100%; /* 确保宽度一致 */
   max-width: 500px;
   margin-left: auto;
   margin-right: auto;
-  flex: 1;
 }
 
 .option-button {
-  width: 100%;
+  width: 100%; /* 按钮宽度填满容器 */
   padding: 15px;
   font-size: 16px;
+  text-align: center; /* 文字居中 */
+  box-sizing: border-box; /* 包含padding在宽度内 */
+}
+
+/* 针对Element UI按钮的特殊调整 */
+.option-button.el-button {
+  justify-content: center;
+  margin: 0;
 }
 
 .mode-spelling {
