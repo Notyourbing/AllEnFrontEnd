@@ -357,7 +357,6 @@ export default defineComponent({
       readings,
       loading,
       filters,
-      currentPage,
       pageSize,
       totalReadings,
       searchReadings,
