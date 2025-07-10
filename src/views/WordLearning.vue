@@ -48,17 +48,15 @@
       <!-- 学习进度 -->
       <el-card class="progress-card" shadow="hover">
         <div class="progress-content">
-          <div class="progress-info">
-            <div class="progress-text">
-              <span>今日进度</span>
-              <span>{{ learnedToday }}/{{ dailyGoal }} 单词</span>
+          <div class="progress-stats">
+            <div class="stat-item">
+              <span class="stat-label">已学单词</span>
+              <span class="stat-value">{{ learnedWordsCount }}</span>
             </div>
-            <el-progress 
-              :percentage="progressPercentage" 
-              :stroke-width="12" 
-              :show-text="false"
-              :color="progressColor">
-            </el-progress>
+            <div class="stat-item">
+              <span class="stat-label">今日学习</span>
+              <span class="stat-value">{{ learnedToday }}</span>
+            </div>
           </div>
           <el-button 
             type="primary" 
@@ -74,7 +72,7 @@
       </div>
 
       <!-- 单词卡片列表 -->
-      <div v-if="!isLearning" class="word-list">
+      <div v-if="!isLearning" class="word-list-container">
         <el-empty v-if="filteredWords.length === 0 && !loading" :description="activeTab === 'bookmark' ? '生词本为空' : '暂无单词数据'" />
         
         <div v-if="loading" class="loading-container">
@@ -82,8 +80,15 @@
           <el-skeleton :rows="3" animated />
         </div>
         
-        <el-row :gutter="20">
-          <el-col :xs="24" :sm="12" :md="8" :lg="6" v-for="word in paginatedWords" :key="word.id">
+        <el-row :gutter="20" class="word-list-grid">
+          <el-col 
+            :xs="24" 
+            :sm="12" 
+            :md="8" 
+            :lg="6" 
+            v-for="word in paginatedWords" 
+            :key="word.id"
+            class="word-card-col">
             <el-card class="word-item" shadow="hover">
               <div class="word-header">
                 <h3 class="word-title">{{ word.text }}</h3>
@@ -100,11 +105,14 @@
               
               <div class="word-footer">
                 <el-button 
-                  circle 
                   size="small" 
-                  :type="word.bookmarked ? 'warning' : 'default'" 
+                  :type="word.bookmarked ? 'warning' : 'text'" 
                   @click="toggleBookmark(word)"
-                  :icon="word.bookmarked ? StarFilled : Star">
+                  class="bookmark-btn">
+                  <el-icon class="bookmark-icon">
+                    <StarFilled v-if="word.bookmarked" />
+                    <Star v-else />
+                  </el-icon>
                 </el-button>
                 
                 <div class="word-meta">
@@ -131,6 +139,7 @@
         </div>
       </div>
 
+      <!-- 学习模式 -->
       <!-- 学习模式 -->
       <div v-else class="learning-mode">
         <el-card class="learning-card" shadow="hover">
@@ -478,7 +487,6 @@ export default defineComponent({
     });
     
     const wordsToLearn = computed(() => {
-      // 如果是复习模式，优先显示错误次数多的单词
       if (activeTab.value === 'review') {
         return [...filteredWords.value].sort((a, b) => b.errorCount - a.errorCount);
       }
@@ -492,7 +500,6 @@ export default defineComponent({
     const meaningOptions = computed<Option[]>(() => {
       if (!currentWord.value) return [];
       
-      // 生成3个错误选项
       const wrongOptions = words.value
         .filter(word => word.id !== currentWord.value.id)
         .sort(() => 0.5 - Math.random())
@@ -502,20 +509,18 @@ export default defineComponent({
           isCorrect: false
         }));
       
-      // 添加正确选项
       return [
         ...wrongOptions,
         {
           text: currentWord.value.translation,
           isCorrect: true
         }
-      ].sort(() => 0.5 - Math.random()); // 随机排序选项
+      ].sort(() => 0.5 - Math.random());
     });
     
     const wordOptions = computed<Option[]>(() => {
       if (!currentWord.value) return [];
       
-      // 生成3个错误选项
       const wrongOptions = words.value
         .filter(word => word.id !== currentWord.value.id)
         .sort(() => 0.5 - Math.random())
@@ -525,14 +530,13 @@ export default defineComponent({
           isCorrect: false
         }));
       
-      // 添加正确选项
       return [
         ...wrongOptions,
         {
           text: currentWord.value.text,
           isCorrect: true
         }
-      ].sort(() => 0.5 - Math.random()); // 随机排序选项
+      ].sort(() => 0.5 - Math.random());
     });
     
     const currentModeText = computed(() => {
@@ -544,19 +548,18 @@ export default defineComponent({
       }
     });
     
-    // 进度相关
-    const dailyGoal = ref(20);
-    const learnedToday = ref(7);
-    const progressPercentage = computed(() => {
-      return Math.round((learnedToday.value / dailyGoal.value) * 100);
+    // 新增计算属性
+    const learnedWordsCount = computed(() => {
+      return words.value.filter(word => word.learned).length;
     });
     
+    const learnedToday = ref(7);
     const learningProgress = computed(() => {
       return Math.round((currentWordIndex.value / wordsToLearn.value.length) * 100);
     });
     
     const progressColor = computed(() => {
-      const percentage = progressPercentage.value;
+      const percentage = Math.round((learnedToday.value / learnedWordsCount.value) * 100);
       if (percentage < 30) return '#F56C6C';
       if (percentage < 70) return '#E6A23C';
       return '#67C23A';
@@ -567,7 +570,6 @@ export default defineComponent({
       loading.value = true;
       activeTab.value = tab;
       
-      // 模拟API调用
       setTimeout(() => {
         totalWords.value = filteredWords.value.length;
         currentPage.value = 1;
@@ -628,7 +630,6 @@ export default defineComponent({
       isAnswerCorrect.value = correct;
       showResult.value = true;
       
-      // 更新学习状态
       const word = currentWord.value;
       if (correct) {
         words.value = words.value.map(w => 
@@ -649,7 +650,6 @@ export default defineComponent({
         userSpelling.value = '';
         showResult.value = false;
       } else {
-        // 学习完成
         isLearning.value = false;
         ElMessage.success('恭喜完成本次学习!');
       }
@@ -704,9 +704,8 @@ export default defineComponent({
       currentModeText,
       
       // 进度相关
-      dailyGoal,
       learnedToday,
-      progressPercentage,
+      learnedWordsCount,
       learningProgress,
       progressColor,
       
@@ -782,29 +781,45 @@ export default defineComponent({
   gap: 20px;
 }
 
-.progress-info {
-  flex: 1;
-}
-
-.progress-text {
+.progress-stats {
   display: flex;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  color: #606266;
-  font-size: 14px;
+  gap: 30px;
 }
 
-.word-list {
-  margin-bottom: 30px;
-  width: 100%;
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-label {
+  color: #909399;
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+
+.stat-value {
+  color: #303133;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+/* 单词列表样式调整 */
+.word-list-container {
+  margin-top: 20px;
+}
+
+.word-list-grid {
+  margin-bottom: 20px;
+}
+
+.word-card-col {
+  margin-bottom: 20px;
 }
 
 .word-item {
   height: 100%;
   transition: all 0.3s;
-  margin-bottom: 20px;
-  width: 100%;
-  min-width: 0;
 }
 
 .word-item:hover {
@@ -862,6 +877,23 @@ export default defineComponent({
   margin-top: 15px;
 }
 
+.bookmark-btn {
+  padding: 4px;
+  border: none;
+  background: transparent !important;
+  color: var(--el-color-warning) !important;
+}
+
+.bookmark-icon {
+  font-size: 18px;
+  width: 1em;
+  height: 1em;
+}
+
+.bookmark-btn:hover {
+  transform: scale(1.1);
+}
+
 .word-meta {
   display: flex;
   gap: 5px;
@@ -876,6 +908,7 @@ export default defineComponent({
   text-align: center;
 }
 
+/* 学习模式样式保持不变 */
 /* 学习模式样式 */
 .learning-mode {
   margin-bottom: 30px;
@@ -1062,29 +1095,18 @@ export default defineComponent({
   .progress-content {
     flex-direction: column;
     align-items: flex-start;
+    gap: 15px;
+  }
+  
+  .progress-stats {
+    width: 100%;
+    justify-content: space-between;
   }
   
   .word-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
-  }
-  
-  .detail-header {
-    flex-direction: column;
-    gap: 15px;
-  }
-  
-  .center-title {
-    margin: 10px 0;
-  }
-  
-  .options {
-    grid-template-columns: 1fr;
-  }
-  
-  .result-feedback {
-    padding: 20px;
   }
 }
 </style>
