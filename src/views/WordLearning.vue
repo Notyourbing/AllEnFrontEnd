@@ -8,67 +8,66 @@
       </div>
       
       <div v-if="!isLearning">
-      <!-- 筛选区域 -->
-      <el-card class="filter-card" shadow="hover">
-        <div class="filter-section" style="display: flex; justify-content: space-between; align-items: center;">
-          <el-select v-model="filters.examType" placeholder="考试大纲" clearable>
-            <el-option label="CET-4" value="CET-4"></el-option>
-            <el-option label="CET-6" value="CET-6"></el-option>
-            <el-option label="考研英语" value="考研英语"></el-option>
-            <el-option label="雅思" value="雅思"></el-option>
-            <el-option label="托福" value="托福"></el-option>
-          </el-select>
-          
-          <el-button-group>
-            <el-button 
-              type="primary" 
-              @click="searchWords('new')" 
-              :loading="loading"
-              :plain="activeTab !== 'new'">
-              新词学习
-            </el-button>
-            <el-button 
-              type="primary" 
-              @click="searchWords('review')" 
-              :loading="loading"
-              :plain="activeTab !== 'review'">
-              复习单词
-            </el-button>
-            <el-button 
-              type="primary" 
-              @click="searchWords('bookmark')" 
-              :loading="loading"
-              :plain="activeTab !== 'bookmark'">
-              生词本
-            </el-button>
-          </el-button-group>
-        </div>
-      </el-card>
-
-      <!-- 学习进度 -->
-      <el-card class="progress-card" shadow="hover">
-        <div class="progress-content">
-          <div class="progress-stats">
-            <div class="stat-item">
-              <span class="stat-label">已学单词</span>
-              <span class="stat-value">{{ learnedWordsCount }}</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">今日学习</span>
-              <span class="stat-value">{{ learnedToday }}</span>
-            </div>
+        <!-- 筛选区域 -->
+        <el-card class="filter-card" shadow="hover">
+          <div class="filter-section" style="display: flex; justify-content: space-between; align-items: center;">
+            <el-select v-model="filters.examType" placeholder="考试大纲" clearable>
+              <el-option label="CET-4" value="CET-4"></el-option>
+              <el-option label="CET-6" value="CET-6"></el-option>
+              <el-option label="考研英语" value="考研英语"></el-option>
+              <el-option label="雅思" value="雅思"></el-option>
+              <el-option label="托福" value="托福"></el-option>
+            </el-select>
+            
+            <el-button-group>
+              <el-button 
+                type="primary" 
+                @click="searchWords('new')" 
+                :loading="loading"
+                :plain="activeTab !== 'new'">
+                新词学习
+              </el-button>
+              <el-button 
+                type="primary" 
+                @click="searchWords('review')" 
+                :loading="loading"
+                :plain="activeTab !== 'review'">
+                复习单词
+              </el-button>
+              <el-button 
+                type="primary" 
+                @click="searchWords('bookmark')" 
+                :loading="loading"
+                :plain="activeTab !== 'bookmark'">
+                生词本
+              </el-button>
+            </el-button-group>
           </div>
-          <el-button 
-            type="primary" 
-            @click="startLearning" 
-            :disabled="wordsToLearn.length === 0"
-            round>
-            <el-icon class="el-icon--left"><Reading /></el-icon>
-            开始学习
-          </el-button>
-        </div>
-      </el-card>
+        </el-card>
 
+        <!-- 学习进度 -->
+        <el-card class="progress-card" shadow="hover">
+          <div class="progress-content">
+            <div class="progress-stats">
+              <div class="stat-item">
+                <span class="stat-label">已学单词</span>
+                <span class="stat-value">{{ learnedWordsCount }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">今日学习</span>
+                <span class="stat-value">{{ learnedToday }}</span>
+              </div>
+            </div>
+            <el-button 
+              type="primary" 
+              @click="startLearning" 
+              :disabled="wordsToLearn.length === 0"
+              round>
+              <el-icon class="el-icon--left"><Reading /></el-icon>
+              开始学习
+            </el-button>
+          </div>
+        </el-card>
       </div>
 
       <!-- 单词卡片列表 -->
@@ -139,7 +138,6 @@
         </div>
       </div>
 
-      <!-- 学习模式 -->
       <!-- 学习模式 -->
       <div v-else class="learning-mode">
         <el-card class="learning-card" shadow="hover">
@@ -229,7 +227,6 @@
                 </el-button>
               </div>
             </div>
-            
             <!-- 结果反馈 -->
             <div v-else class="result-feedback" :class="isAnswerCorrect ? 'correct' : 'wrong'">
               <div class="feedback-content">
