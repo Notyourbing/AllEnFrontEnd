@@ -1,6 +1,5 @@
 <template>
     <el-menu
-
       class="navbar"
       mode="horizontal"
       background-color="#e6f7ff"  
@@ -13,11 +12,11 @@
       <el-menu-item index="/word_learning">Word</el-menu-item>
       <el-menu-item index="/read_learning">Reading</el-menu-item>
       <el-menu-item index="/oral_practice">Oral</el-menu-item>
-      <el-menu-item index="5">Account</el-menu-item>
+      <el-menu-item index="/account">Account</el-menu-item>
     </el-menu>
-  </template>
+</template>
   
-  <script lang="ts">
+<script lang="ts">
   import { defineComponent, ref, onMounted } from 'vue'
   import {useRoute, useRouter} from 'vue-router'
 
@@ -28,7 +27,6 @@
       const route = useRoute();
       // 用于高亮当前路由
       const activeIndex = ref(route.path);
-
       // 监听路由变化，更新选中状态
       onMounted(() => {
         activeIndex.value = route.path;
@@ -42,13 +40,12 @@
       };
       return { onSelect, activeIndex };
     }
-
   })
-  </script>
+</script>
   
-  <style scoped>
+<style scoped>
   .navbar {
     width: 100%;
   }
-  </style>
+</style>
   
