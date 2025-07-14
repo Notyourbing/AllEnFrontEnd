@@ -42,7 +42,7 @@ git@github.com:Notyourbing/AllEnFrontEnd.git
 进入项目文件夹，并安装项目的所有依赖：
 
 ```bash
-cd AllEn
+cd AllEnFrontEnd
 cnpm install
 ```
 

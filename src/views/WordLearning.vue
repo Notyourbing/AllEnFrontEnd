@@ -15,8 +15,6 @@
               <el-option label="CET-4" value="CET-4"></el-option>
               <el-option label="CET-6" value="CET-6"></el-option>
               <el-option label="考研英语" value="考研英语"></el-option>
-              <el-option label="雅思" value="雅思"></el-option>
-              <el-option label="托福" value="托福"></el-option>
             </el-select>
             
             <el-button-group>
@@ -68,203 +66,33 @@
             </el-button>
           </div>
         </el-card>
-      </div>
 
-      <!-- 单词卡片列表 -->
-      <div v-if="!isLearning" class="word-list-container">
-        <el-empty v-if="filteredWords.length === 0 && !loading" :description="activeTab === 'bookmark' ? '生词本为空' : '暂无单词数据'" />
-        
-        <div v-if="loading" class="loading-container">
-          <el-skeleton :rows="3" animated />
-          <el-skeleton :rows="3" animated />
-        </div>
-        
-        <el-row :gutter="20" class="word-list-grid">
-          <el-col 
-            :xs="24" 
-            :sm="12" 
-            :md="8" 
-            :lg="6" 
-            v-for="word in paginatedWords" 
-            :key="word.id"
-            class="word-card-col">
-            <el-card class="word-item" shadow="hover">
-              <div class="word-header">
-                <h3 class="word-title">{{ word.text }}</h3>
-                <el-tag size="small" :type="getDifficultyType(word.difficulty)">
-                  {{ word.difficulty }}
-                </el-tag>
-              </div>
-              
-              <div class="word-content">
-                <p class="pronunciation">/{{ word.pronunciation }}/</p>
-                <p class="translation">{{ word.translation }}</p>
-                <p class="example">{{ word.example }}</p>
-              </div>
-              
-              <div class="word-footer">
-                <el-button 
-                  size="small" 
-                  :type="word.bookmarked ? 'warning' : 'text'" 
-                  @click="toggleBookmark(word)"
-                  class="bookmark-btn">
-                  <el-icon class="bookmark-icon">
-                    <StarFilled v-if="word.bookmarked" />
-                    <Star v-else />
-                  </el-icon>
-                </el-button>
-                
-                <div class="word-meta">
-                  <el-tag v-if="word.learned" type="success" size="small">已学</el-tag>
-                  <el-tag v-else type="info" size="small">未学</el-tag>
-                  <el-tag size="small" :type="getExamType(word.examType)">{{ word.examType }}</el-tag>
-                </div>
-              </div>
-            </el-card>
-          </el-col>
-        </el-row>
-        
-        <!-- 分页 -->
-        <div class="pagination-container" v-if="filteredWords.length > 0">
-          <el-pagination
-            v-model:current-page="currentPage"
-            v-model:page-size="pageSize"
-            :page-sizes="[8, 16, 24, 32]"
-            layout="total, sizes, prev, pager, next, jumper"
-            :total="totalWords"
-            @size-change="handleSizeChange"
-            @current-change="handleCurrentChange"
-          />
-        </div>
+        <!-- 单词卡片列表 -->
+        <WordList
+          :words="filteredWords"
+          :loading="loading"
+          :active-tab="activeTab"
+          @toggle-bookmark="toggleBookmark"
+        />
       </div>
 
       <!-- 学习模式 -->
       <div v-else class="learning-mode">
-        <el-card class="learning-card" shadow="hover">
-          <!-- 顶部操作栏 -->
-          <div class="detail-header">
-            <div class="left-actions">
-              <el-button @click="stopLearning" plain>
-                <el-icon class="el-icon--left"><ArrowLeft /></el-icon>返回列表
-              </el-button>
-            </div>
-            
-            <div class="center-title">
-              <!-- {{ currentWord.text }} ({{ currentWordIndex + 1 }}/{{ wordsToLearn.length }}) -->
-              ({{ currentWordIndex + 1 }}/{{ wordsToLearn.length }})
-            </div>
-            
-            <div class="right-actions">
-              <el-button-group>
-                <el-button plain title="上一个" :disabled="currentWordIndex <= 0" @click="prevWord">
-                  <el-icon><ArrowLeft /></el-icon>
-                </el-button>
-                <!-- <el-button plain>{{ currentModeText }}</el-button> -->
-                <el-button plain title="下一个" :disabled="currentWordIndex >= wordsToLearn.length - 1" @click="nextWord">
-                  <el-icon><ArrowRight /></el-icon>
-                </el-button>
-              </el-button-group>
-            </div>
-          </div>
-          
-          <!-- 学习内容 -->
-          <div class="learning-content">
-            <div v-if="!showResult" class="question-area">
-              <!-- 模式1: 英选中 -->
-              <div v-if="currentMode === 'meaning'" class="mode-meaning">
-                <h2 class="word-text">{{ currentWord.text }}</h2>
-                <p class="pronunciation">/{{ currentWord.pronunciation }}/</p>
-                <p class="question">请选择正确的中文释义:</p>
-                
-                <div class="options">
-                  <el-button 
-                    v-for="(option, index) in meaningOptions" 
-                    :key="index"
-                    class="option-button"
-                    @click="checkAnswer(option.isCorrect)"
-                    size="large">
-                    {{ option.text }}
-                  </el-button>
-                </div>
-              </div>
-              
-              <!-- 模式2: 中选英 -->
-              <div v-else-if="currentMode === 'word'" class="mode-word">
-                <h2 class="translation">{{ currentWord.translation }}</h2>
-                <p class="question">请选择对应的英文单词:</p>
-                
-                <div class="options">
-                  <el-button 
-                    v-for="(option, index) in wordOptions" 
-                    :key="index"
-                    class="option-button"
-                    @click="checkAnswer(option.isCorrect)"
-                    size="large">
-                    {{ option.text }}
-                  </el-button>
-                </div>
-              </div>
-              
-              <!-- 模式3: 拼写 -->
-              <div v-else class="mode-spelling">
-                <h2 class="translation">{{ currentWord.translation }}</h2>
-                <p class="question">请拼写对应的英文单词:</p>
-                
-                <el-input 
-                  v-model="userSpelling" 
-                  placeholder="输入单词拼写"
-                  @keyup.enter="checkAnswer(userSpelling.toLowerCase() === currentWord.text.toLowerCase())"
-                  size="large">
-                </el-input>
-                
-                <el-button 
-                  type="primary" 
-                  @click="checkAnswer(userSpelling.toLowerCase() === currentWord.text.toLowerCase())"
-                  :disabled="!userSpelling"
-                  size="large"
-                  class="check-button">
-                  检查
-                </el-button>
-              </div>
-            </div>
-            <!-- 结果反馈 -->
-            <div v-else class="result-feedback" :class="isAnswerCorrect ? 'correct' : 'wrong'">
-              <div class="feedback-content">
-                <el-icon class="feedback-icon">
-                  <CircleCheck v-if="isAnswerCorrect" />
-                  <CircleClose v-else />
-                </el-icon>
-                <h3 v-if="isAnswerCorrect" class="feedback-title">回答正确!</h3>
-                <h3 v-else class="feedback-title">回答错误</h3>
-                
-                <div class="word-info">
-                  <p><span class="label">单词:</span> {{ currentWord.text }}</p>
-                  <p><span class="label">发音:</span> /{{ currentWord.pronunciation }}/</p>
-                  <p><span class="label">释义:</span> {{ currentWord.translation }}</p>
-                  <p><span class="label">例句:</span> {{ currentWord.example }}</p>
-                </div>
-              </div>
-              
-              <el-button 
-                type="primary" 
-                @click="nextWord"
-                class="next-button"
-                size="large">
-                继续学习
-              </el-button>
-            </div>
-          </div>
-          
-          <!-- 底部进度条 -->
-          <div class="progress-bar">
-            <el-progress 
-              :percentage="learningProgress" 
-              :stroke-width="8" 
-              :color="progressColor"
-              :show-text="false">
-            </el-progress>
-          </div>
-        </el-card>
+        <LearningMode
+          :words-to-learn="wordsToLearn"
+          :current-word-index="currentWordIndex"
+          :current-mode="currentMode"
+          :meaning-options="meaningOptions"
+          :word-options="wordOptions"
+          :user-spelling="userSpelling"
+          :show-result="showResult"
+          :is-answer-correct="isAnswerCorrect"
+          @stop-learning="stopLearning"
+          @prev-word="prevWord"
+          @next-word="nextWord"
+          @check-answer="checkAnswer"
+          @update:userSpelling="val => userSpelling = val"
+        />
       </div>
     </div>
   </div>
@@ -273,48 +101,17 @@
 <script lang="ts">
 import { defineComponent, ref, reactive, computed, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import { 
-  Search, 
-  ArrowLeft, 
-  ArrowRight, 
-  Star, 
-  StarFilled, 
-  CircleCheck, 
-  CircleClose,
-  Reading
-} from '@element-plus/icons-vue';
-
-interface Word {
-  id: number;
-  text: string;
-  pronunciation: string;
-  translation: string;
-  difficulty: string;
-  examType: string;
-  category: string;
-  example: string;
-  learned: boolean;
-  bookmarked: boolean;
-  errorCount: number;
-  lastReviewed?: string;
-}
-
-interface Option {
-  text: string;
-  isCorrect: boolean;
-}
+import { Reading } from '@element-plus/icons-vue';
+import WordList from './WordList.vue';
+import LearningMode from './LearningMode.vue';
+import { Word, Option } from './types';
 
 export default defineComponent({
   name: 'WordLearning',
   components: {
-    Search,
-    ArrowLeft,
-    ArrowRight,
-    Star,
-    StarFilled,
-    CircleCheck,
-    CircleClose,
-    Reading
+    Reading,
+    WordList,
+    LearningMode
   },
   setup() {
     // 状态管理
@@ -330,14 +127,7 @@ export default defineComponent({
     // 筛选条件
     const filters = reactive({
       examType: '',
-      difficulty: '',
-      category: ''
     });
-    
-    // 分页相关
-    const currentPage = ref(1);
-    const pageSize = ref(8);
-    const totalWords = ref(0);
     
     // 模拟数据
     const words = ref<Word[]>([
@@ -346,9 +136,7 @@ export default defineComponent({
         text: 'persistent',
         pronunciation: 'pərˈsɪstənt',
         translation: '持续的，坚持不懈的',
-        difficulty: '中级',
         examType: 'CET-6',
-        category: '核心词汇',
         example: 'She was persistent in her efforts to improve her English.',
         learned: false,
         bookmarked: false,
@@ -359,9 +147,7 @@ export default defineComponent({
         text: 'diligent',
         pronunciation: 'ˈdɪlɪdʒənt',
         translation: '勤奋的',
-        difficulty: '初级',
         examType: 'CET-4',
-        category: '高频词汇',
         example: 'He is a diligent student who always completes his homework on time.',
         learned: true,
         bookmarked: true,
@@ -372,9 +158,7 @@ export default defineComponent({
         text: 'ambiguous',
         pronunciation: 'æmˈbɪɡjuəs',
         translation: '模棱两可的',
-        difficulty: '高级',
         examType: '考研英语',
-        category: '阅读词汇',
         example: 'The instructions were ambiguous and confusing.',
         learned: false,
         bookmarked: false,
@@ -385,9 +169,7 @@ export default defineComponent({
         text: 'resilient',
         pronunciation: 'rɪˈzɪliənt',
         translation: '有弹性的，适应力强的',
-        difficulty: '中级',
-        examType: '雅思',
-        category: '写作词汇',
+        examType: 'CET-6',
         example: 'Children are often more resilient than adults.',
         learned: false,
         bookmarked: true,
@@ -398,9 +180,7 @@ export default defineComponent({
         text: 'ephemeral',
         pronunciation: 'ɪˈfemərəl',
         translation: '短暂的',
-        difficulty: '高级',
-        examType: '托福',
-        category: '阅读词汇',
+        examType: 'CET-6',
         example: 'The beauty of the cherry blossoms is ephemeral.',
         learned: false,
         bookmarked: false,
@@ -411,9 +191,7 @@ export default defineComponent({
         text: 'meticulous',
         pronunciation: 'məˈtɪkjələs',
         translation: '一丝不苟的',
-        difficulty: '中级',
         examType: 'CET-6',
-        category: '听力词汇',
         example: 'She is meticulous in her work, checking every detail carefully.',
         learned: true,
         bookmarked: false,
@@ -424,9 +202,7 @@ export default defineComponent({
         text: 'innovative',
         pronunciation: 'ˈɪnəveɪtɪv',
         translation: '创新的',
-        difficulty: '初级',
         examType: 'CET-4',
-        category: '写作词汇',
         example: 'The company is known for its innovative approach to problem solving.',
         learned: false,
         bookmarked: true,
@@ -437,9 +213,7 @@ export default defineComponent({
         text: 'algorithm',
         pronunciation: 'ˈælɡərɪðəm',
         translation: '算法',
-        difficulty: '中级',
         examType: '考研英语',
-        category: '科技词汇',
         example: 'This algorithm can process large amounts of data efficiently.',
         learned: true,
         bookmarked: false,
@@ -451,7 +225,6 @@ export default defineComponent({
     const filteredWords = computed(() => {
       let result = words.value;
       
-      // 根据标签筛选
       if (activeTab.value === 'new') {
         result = result.filter(word => !word.learned);
       } else if (activeTab.value === 'review') {
@@ -460,28 +233,11 @@ export default defineComponent({
         result = result.filter(word => word.bookmarked);
       }
       
-      // 根据考试类型筛选
       if (filters.examType) {
         result = result.filter(word => word.examType === filters.examType);
       }
       
-      // 根据难度筛选
-      if (filters.difficulty) {
-        result = result.filter(word => word.difficulty === filters.difficulty);
-      }
-      
-      // 根据分类筛选
-      if (filters.category) {
-        result = result.filter(word => word.category === filters.category);
-      }
-      
       return result;
-    });
-    
-    const paginatedWords = computed(() => {
-      const start = (currentPage.value - 1) * pageSize.value;
-      const end = start + pageSize.value;
-      return filteredWords.value.slice(start, end);
     });
     
     const wordsToLearn = computed(() => {
@@ -537,16 +293,6 @@ export default defineComponent({
       ].sort(() => 0.5 - Math.random());
     });
     
-    const currentModeText = computed(() => {
-      switch (currentMode.value) {
-        case 'meaning': return '英选中';
-        case 'word': return '中选英';
-        case 'spelling': return '拼写';
-        default: return '';
-      }
-    });
-    
-    // 新增计算属性
     const learnedWordsCount = computed(() => {
       return words.value.filter(word => word.learned).length;
     });
@@ -569,30 +315,8 @@ export default defineComponent({
       activeTab.value = tab;
       
       setTimeout(() => {
-        totalWords.value = filteredWords.value.length;
-        currentPage.value = 1;
         loading.value = false;
-      }, 500);
-    };
-    
-    const getDifficultyType = (difficulty: string) => {
-      switch (difficulty) {
-        case '初级': return 'success';
-        case '中级': return 'warning';
-        case '高级': return 'danger';
-        default: return 'info';
-      }
-    };
-    
-    const getExamType = (examType: string) => {
-      switch (examType) {
-        case 'CET-4': return '';
-        case 'CET-6': return 'info';
-        case '考研英语': return 'warning';
-        case '雅思': return 'success';
-        case '托福': return 'danger';
-        default: return 'info';
-      }
+      }, 300);
     };
     
     const toggleBookmark = (word: Word) => {
@@ -662,15 +386,6 @@ export default defineComponent({
       }
     };
     
-    const handleSizeChange = (size: number) => {
-      pageSize.value = size;
-      searchWords(activeTab.value);
-    };
-    
-    const handleCurrentChange = (page: number) => {
-      currentPage.value = page;
-    };
-    
     // 初始化
     onMounted(() => {
       searchWords('new');
@@ -686,20 +401,15 @@ export default defineComponent({
       currentWordIndex,
       loading,
       currentMode,
-      currentPage,
-      pageSize,
-      totalWords,
       filters,
       
       // 数据
       words,
       filteredWords,
-      paginatedWords,
       wordsToLearn,
       currentWord,
       meaningOptions,
       wordOptions,
-      currentModeText,
       
       // 进度相关
       learnedToday,
@@ -709,402 +419,118 @@ export default defineComponent({
       
       // 方法
       searchWords,
-      getDifficultyType,
-      getExamType,
       toggleBookmark,
       startLearning,
       stopLearning,
       checkAnswer,
       nextWord,
-      prevWord,
-      handleSizeChange,
-      handleCurrentChange
+      prevWord
     };
   }
 });
 </script>
 
 <style scoped>
-.word-learning {
-  padding: 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-  width: 100%;
-}
+  .word-learning {
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
 
-.page-header {
-  text-align: center;
-  margin-bottom: 30px;
-}
+  .page-header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
 
-.page-header h1 {
-  color: #ff66b3;
-  font-size: 28px;
-  margin-bottom: 10px;
-}
+  .page-header h1 {
+    color: #ff66b3;
+    font-size: 28px;
+    margin-bottom: 10px;
+  }
 
-.page-header p {
-  color: #606266;
-  font-size: 16px;
-}
+  .page-header p {
+    color: #606266;
+    font-size: 16px;
+  }
 
-.filter-card {
-  margin-bottom: 20px;
-}
+  .filter-card {
+    margin-bottom: 20px;
+  }
 
-.filter-section {
-  display: flex;
-  gap: 15px;
-  align-items: center;
-  flex-wrap: wrap;
-  width: 100%;
-}
-
-.filter-section .el-button-group {
-  flex-shrink: 0;
-}
-
-.filter-section .el-select {
-  width: 180px;
-}
-
-.progress-card {
-  margin-bottom: 20px;
-}
-
-.progress-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-}
-
-.progress-stats {
-  display: flex;
-  gap: 30px;
-}
-
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.stat-label {
-  color: #909399;
-  font-size: 14px;
-  margin-bottom: 5px;
-}
-
-.stat-value {
-  color: #303133;
-  font-size: 24px;
-  font-weight: bold;
-}
-
-/* 单词列表样式调整 */
-.word-list-container {
-  margin-top: 20px;
-}
-
-.word-list-grid {
-  margin-bottom: 20px;
-}
-
-.word-card-col {
-  margin-bottom: 20px;
-}
-
-.word-item {
-  height: 100%;
-  transition: all 0.3s;
-}
-
-.word-item:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
-}
-
-.word-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.word-title {
-  margin: 0;
-  font-size: 18px;
-  color: #333;
-  font-weight: bold;
-}
-
-.word-content {
-  padding: 10px 0;
-}
-
-.pronunciation {
-  color: #909399;
-  font-style: italic;
-  margin: 5px 0;
-  font-size: 14px;
-}
-
-.translation {
-  color: #303133;
-  font-weight: 500;
-  margin: 10px 0;
-  font-size: 16px;
-}
-
-.example {
-  color: #606266;
-  font-size: 14px;
-  margin: 10px 0;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.word-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 15px;
-}
-
-.bookmark-btn {
-  padding: 4px;
-  border: none;
-  background: transparent !important;
-  color: var(--el-color-warning) !important;
-}
-
-.bookmark-icon {
-  font-size: 18px;
-  width: 1em;
-  height: 1em;
-}
-
-.bookmark-btn:hover {
-  transform: scale(1.1);
-}
-
-.word-meta {
-  display: flex;
-  gap: 5px;
-}
-
-.loading-container {
-  padding: 20px;
-}
-
-.pagination-container {
-  margin-top: 30px;
-  text-align: center;
-}
-
-/* 学习模式样式保持不变 */
-/* 学习模式样式 */
-.learning-mode {
-  margin-bottom: 30px;
-}
-
-.learning-card {
-  border-radius: 12px;
-  width: 100%;
-  min-width: 0;
-}
-
-.detail-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid #ebeef5;
-}
-
-.center-title {
-  font-size: 18px;
-  font-weight: bold;
-  color: #333;
-  text-align: center;
-  flex: 1;
-  margin: 0 20px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.learning-content {
-  padding: 20px;
-  min-height: 400px;
-  display: flex;
-  flex-direction: column;
-}
-
-.question-area {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.word-text {
-  font-size: 32px;
-  color: #303133;
-  margin-bottom: 10px;
-}
-
-.translation {
-  font-size: 24px;
-  color: #303133;
-  margin-bottom: 10px;
-}
-
-.pronunciation {
-  color: #909399;
-  font-style: italic;
-  margin-bottom: 30px;
-  font-size: 18px;
-}
-
-.question {
-  color: #606266;
-  margin-bottom: 30px;
-  font-size: 16px;
-}
-
-.options {
-  display: grid;
-  grid-template-columns: 1fr; /* 单列布局 */
-  gap: 15px;
-  margin-top: 20px;
-  width: 100%; /* 确保宽度一致 */
-  max-width: 500px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.option-button {
-  width: 100%; /* 按钮宽度填满容器 */
-  padding: 15px;
-  font-size: 16px;
-  text-align: center; /* 文字居中 */
-  box-sizing: border-box; /* 包含padding在宽度内 */
-}
-
-/* 针对Element UI按钮的特殊调整 */
-.option-button.el-button {
-  justify-content: center;
-  margin: 0;
-}
-
-.mode-spelling {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-  flex: 1;
-  justify-content: center;
-}
-
-.mode-spelling .el-input {
-  width: 100%;
-  max-width: 400px;
-  margin-bottom: 20px;
-}
-
-.check-button {
-  width: 120px;
-}
-
-.result-feedback {
-  margin-top: 20px;
-  padding: 30px;
-  border-radius: 8px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.result-feedback.correct {
-  background-color: #f0f9eb;
-  color: #67c23a;
-}
-
-.result-feedback.wrong {
-  background-color: #fef0f0;
-  color: #f56c6c;
-}
-
-.feedback-content {
-  margin-bottom: 20px;
-}
-
-.feedback-icon {
-  font-size: 48px;
-  margin-bottom: 20px;
-}
-
-.feedback-title {
-  margin: 0 0 20px 0;
-  font-size: 24px;
-}
-
-.word-info {
-  text-align: left;
-  margin-top: 20px;
-}
-
-.word-info p {
-  margin: 10px 0;
-  line-height: 1.6;
-}
-
-.word-info .label {
-  font-weight: bold;
-  margin-right: 10px;
-}
-
-.next-button {
-  margin-top: 30px;
-  width: 200px;
-  align-self: center;
-}
-
-.progress-bar {
-  margin-top: 20px;
-}
-
-@media (max-width: 768px) {
   .filter-section {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  
-  .filter-section .el-select {
-    width: 100%;
-  }
-  
-  .progress-content {
-    flex-direction: column;
-    align-items: flex-start;
+    display: flex;
     gap: 15px;
-  }
-  
-  .progress-stats {
+    align-items: center;
+    flex-wrap: wrap;
     width: 100%;
+  }
+
+  .filter-section .el-button-group {
+    flex-shrink: 0;
+  }
+
+  .filter-section .el-select {
+    width: 180px;
+  }
+
+  .progress-card {
+    margin-bottom: 20px;
+  }
+
+  .progress-content {
+    display: flex;
     justify-content: space-between;
+    align-items: center;
+    gap: 20px;
   }
-  
-  .word-header {
+
+  .progress-stats {
+    display: flex;
+    gap: 30px;
+  }
+
+  .stat-item {
+    display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
+    align-items: center;
   }
-}
+
+  .stat-label {
+    color: #909399;
+    font-size: 14px;
+    margin-bottom: 5px;
+  }
+
+  .stat-value {
+    color: #303133;
+    font-size: 24px;
+    font-weight: bold;
+  }
+
+  .learning-mode {
+    margin-bottom: 30px;
+  }
+
+  @media (max-width: 768px) {
+    .filter-section {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    
+    .filter-section .el-select {
+      width: 100%;
+    }
+    
+    .progress-content {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 15px;
+    }
+    
+    .progress-stats {
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
 </style>

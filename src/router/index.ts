@@ -3,6 +3,8 @@ import Home from '../components/Home.vue';
 import WordLearning from '../views/WordLearning.vue';
 import ReadLearning from '../views/ReadLearning.vue';
 import OralPractice from '../views/OralPractice.vue';
+import Login from '../views/Login.vue';
+
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -20,10 +22,15 @@ const routes: Array<RouteRecordRaw> = [
     name: 'ReadLearning',
     component: ReadLearning
   },
-    {
+  {
     path: '/oral_practice',
     name: 'OralPractice',
     component: OralPractice
+  },
+  {
+    path: '/account',
+    name: 'Account',
+    component: Login
   }
 ]
 
