@@ -231,7 +231,8 @@
             <div v-else class="result-feedback" :class="isAnswerCorrect ? 'correct' : 'wrong'">
               <div class="feedback-content">
                 <el-icon class="feedback-icon">
-                  <component :is="isAnswerCorrect ? CircleCheck : CircleClose" />
+                  <CircleCheck v-if="isAnswerCorrect" />
+                  <CircleClose v-else />
                 </el-icon>
                 <h3 v-if="isAnswerCorrect" class="feedback-title">回答正确!</h3>
                 <h3 v-else class="feedback-title">回答错误</h3>
