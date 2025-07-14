@@ -311,212 +311,212 @@ onUnmounted(stopTimer);
 </script>
 
 <style scoped>
-.read-learning {
-  padding: 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-/* ---------- 顶部标题 ---------- */
-.page-header {
-  text-align: center;
-  margin-bottom: 30px;
-}
-.page-header h1 {
-  color: #ff66b3;
-  font-size: 28px;
-  margin-bottom: 10px;
-}
-.page-header p {
-  color: #606266;
-  font-size: 16px;
-}
-
-/* ---------- 筛选 ---------- */
-.filter-card {
-  margin-bottom: 20px;
-}
-.keyword-input {
-  width: 200px;
-}
-
-/* ---------- 列表 ---------- */
-.reading-list {
-  margin-bottom: 30px;
-}
-.reading-item {
-  height: 100%;
-  cursor: pointer;
-  transition: all 0.3s;
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 20px;
-}
-.reading-item:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
-}
-
-.reading-cover {
-  position: relative;
-  height: 150px;
-  overflow: hidden;
-  border-radius: 4px;
-  margin-bottom: 10px;
-}
-.reading-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.reading-difficulty {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  background: rgba(255, 102, 179, 0.85);
-  color: #fff;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-}
-
-.reading-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-/* 标题固定高度 + 悬停滚动 */
-.reading-title-wrapper {
-  height: 24px;
-  overflow: hidden;
-  position: relative;
-}
-.reading-title {
-  display: inline-block;
-  white-space: nowrap;
-  font-size: 16px;
-  color: #333;
-  line-height: 24px;
-}
-.reading-title-wrapper:hover .reading-title {
-  animation: marquee 8s linear infinite;
-}
-@keyframes marquee {
-  0% {
-    transform: translateX(0);
+  .read-learning {
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
   }
-  100% {
-    transform: translateX(-100%);
+
+  /* ---------- 顶部标题 ---------- */
+  .page-header {
+    text-align: center;
+    margin-bottom: 30px;
   }
-}
+  .page-header h1 {
+    color: #ff66b3;
+    font-size: 28px;
+    margin-bottom: 10px;
+  }
+  .page-header p {
+    color: #606266;
+    font-size: 16px;
+  }
 
-.reading-tags {
-  margin: 8px 0;
-  display: flex;
-  gap: 6px;
-}
-.reading-preview {
-  color: #666;
-  font-size: 14px;
-  line-height: 1.4;
-  margin-bottom: 10px;
-  flex: none;
-  height: 60px;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-}
+  /* ---------- 筛选 ---------- */
+  .filter-card {
+    margin-bottom: 20px;
+  }
+  .keyword-input {
+    width: 200px;
+  }
 
-.reading-meta {
-  margin-top: auto;
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: #999;
-}
-.reading-meta span {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
+  /* ---------- 列表 ---------- */
+  .reading-list {
+    margin-bottom: 30px;
+  }
+  .reading-item {
+    height: 100%;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 20px;
+  }
+  .reading-item:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+  }
 
-.loading-container {
-  padding: 20px;
-}
-.pagination-container {
-  margin-top: 30px;
-  text-align: center;
-}
+  .reading-cover {
+    position: relative;
+    height: 150px;
+    overflow: hidden;
+    border-radius: 4px;
+    margin-bottom: 10px;
+  }
+  .reading-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .reading-difficulty {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(255, 102, 179, 0.85);
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
 
-/* ---------- 详情 ---------- */
-.detail-card {
-  margin-bottom: 20px;
-}
-.detail-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid #ebeef5;
-}
-.center-title {
-  font-size: 18px;
-  font-weight: bold;
-  color: #333;
-  text-align: center;
-  flex: 1;
-  margin: 0 20px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+  .reading-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  /* 标题固定高度 + 悬停滚动 */
+  .reading-title-wrapper {
+    height: 24px;
+    overflow: hidden;
+    position: relative;
+  }
+  .reading-title {
+    display: inline-block;
+    white-space: nowrap;
+    font-size: 16px;
+    color: #333;
+    line-height: 24px;
+  }
+  .reading-title-wrapper:hover .reading-title {
+    animation: marquee 8s linear infinite;
+  }
+  @keyframes marquee {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-100%);
+    }
+  }
 
-/* 电子书 */
-.e-book-container {
-  width: 100%;
-  height: 500px;
-  overflow: hidden;
-  position: relative;
-  margin-bottom: 20px;
-  border: 1px solid #ebeef5;
-  border-radius: 4px;
-  background-color: #f9f9f9;
-}
-.e-book-content {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  transition: transform 0.3s ease;
-}
-.e-book-page {
-  min-width: 100%;
-  height: 100%;
-  padding: 30px;
-  box-sizing: border-box;
-}
-.page-content {
-  line-height: 1.8;
-  font-size: 16px;
-  color: #333;
-  height: 100%;
-  overflow-y: auto;
-}
+  .reading-tags {
+    margin: 8px 0;
+    display: flex;
+    gap: 6px;
+  }
+  .reading-preview {
+    color: #666;
+    font-size: 14px;
+    line-height: 1.4;
+    margin-bottom: 10px;
+    flex: none;
+    height: 60px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
 
-.detail-footer {
-  display: flex;
-  justify-content: center;
-  margin-top: 20px;
-  padding-top: 15px;
-  border-top: 1px solid #ebeef5;
-}
-.practice-timer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #ff66b3;
-  font-weight: bold;
-  font-size: 16px;
-}
+  .reading-meta {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #999;
+  }
+  .reading-meta span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .loading-container {
+    padding: 20px;
+  }
+  .pagination-container {
+    margin-top: 30px;
+    text-align: center;
+  }
+
+  /* ---------- 详情 ---------- */
+  .detail-card {
+    margin-bottom: 20px;
+  }
+  .detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #ebeef5;
+  }
+  .center-title {
+    font-size: 18px;
+    font-weight: bold;
+    color: #333;
+    text-align: center;
+    flex: 1;
+    margin: 0 20px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 电子书 */
+  .e-book-container {
+    width: 100%;
+    height: 500px;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 20px;
+    border: 1px solid #ebeef5;
+    border-radius: 4px;
+    background-color: #f9f9f9;
+  }
+  .e-book-content {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.3s ease;
+  }
+  .e-book-page {
+    min-width: 100%;
+    height: 100%;
+    padding: 30px;
+    box-sizing: border-box;
+  }
+  .page-content {
+    line-height: 1.8;
+    font-size: 16px;
+    color: #333;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  .detail-footer {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #ebeef5;
+  }
+  .practice-timer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #ff66b3;
+    font-weight: bold;
+    font-size: 16px;
+  }
 </style>

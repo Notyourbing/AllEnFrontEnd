@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import Home from '../components/Home.vue';
 import WordLearning from '../views/WordLearning.vue';
 import ReadLearning from '../views/ReadLearning.vue';
+import OralPractice from '../views/OralPractice.vue';
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -18,6 +19,11 @@ const routes: Array<RouteRecordRaw> = [
     path: '/read_learning',
     name: 'ReadLearning',
     component: ReadLearning
+  },
+    {
+    path: '/oral_practice',
+    name: 'OralPractice',
+    component: OralPractice
   }
 ]
 

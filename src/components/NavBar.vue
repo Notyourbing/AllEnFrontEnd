@@ -12,7 +12,7 @@
       <el-menu-item index="/">Home</el-menu-item>
       <el-menu-item index="/word_learning">Word</el-menu-item>
       <el-menu-item index="/read_learning">Reading</el-menu-item>
-      <el-menu-item index="4">Listening</el-menu-item>
+      <el-menu-item index="/oral_practice">Oral</el-menu-item>
       <el-menu-item index="5">Account</el-menu-item>
     </el-menu>
   </template>
