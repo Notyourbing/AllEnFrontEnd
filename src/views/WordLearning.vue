@@ -431,106 +431,106 @@ export default defineComponent({
 </script>
 
 <style scoped>
-.word-learning {
-  padding: 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-  width: 100%;
-}
+  .word-learning {
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
 
-.page-header {
-  text-align: center;
-  margin-bottom: 30px;
-}
+  .page-header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
 
-.page-header h1 {
-  color: #ff66b3;
-  font-size: 28px;
-  margin-bottom: 10px;
-}
+  .page-header h1 {
+    color: #ff66b3;
+    font-size: 28px;
+    margin-bottom: 10px;
+  }
 
-.page-header p {
-  color: #606266;
-  font-size: 16px;
-}
+  .page-header p {
+    color: #606266;
+    font-size: 16px;
+  }
 
-.filter-card {
-  margin-bottom: 20px;
-}
+  .filter-card {
+    margin-bottom: 20px;
+  }
 
-.filter-section {
-  display: flex;
-  gap: 15px;
-  align-items: center;
-  flex-wrap: wrap;
-  width: 100%;
-}
-
-.filter-section .el-button-group {
-  flex-shrink: 0;
-}
-
-.filter-section .el-select {
-  width: 180px;
-}
-
-.progress-card {
-  margin-bottom: 20px;
-}
-
-.progress-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-}
-
-.progress-stats {
-  display: flex;
-  gap: 30px;
-}
-
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.stat-label {
-  color: #909399;
-  font-size: 14px;
-  margin-bottom: 5px;
-}
-
-.stat-value {
-  color: #303133;
-  font-size: 24px;
-  font-weight: bold;
-}
-
-.learning-mode {
-  margin-bottom: 30px;
-}
-
-@media (max-width: 768px) {
   .filter-section {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  
-  .filter-section .el-select {
-    width: 100%;
-  }
-  
-  .progress-content {
-    flex-direction: column;
-    align-items: flex-start;
+    display: flex;
     gap: 15px;
-  }
-  
-  .progress-stats {
+    align-items: center;
+    flex-wrap: wrap;
     width: 100%;
-    justify-content: space-between;
   }
-}
+
+  .filter-section .el-button-group {
+    flex-shrink: 0;
+  }
+
+  .filter-section .el-select {
+    width: 180px;
+  }
+
+  .progress-card {
+    margin-bottom: 20px;
+  }
+
+  .progress-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .progress-stats {
+    display: flex;
+    gap: 30px;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stat-label {
+    color: #909399;
+    font-size: 14px;
+    margin-bottom: 5px;
+  }
+
+  .stat-value {
+    color: #303133;
+    font-size: 24px;
+    font-weight: bold;
+  }
+
+  .learning-mode {
+    margin-bottom: 30px;
+  }
+
+  @media (max-width: 768px) {
+    .filter-section {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    
+    .filter-section .el-select {
+      width: 100%;
+    }
+    
+    .progress-content {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 15px;
+    }
+    
+    .progress-stats {
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
 </style>
