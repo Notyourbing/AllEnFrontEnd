@@ -13,12 +13,12 @@
                 </el-button>
             </div>
             <div class="document-row">
-                <el-button type="primary" @click="editing = !editing">
-                    {{ editing ? '保存资料' : '编辑资料' }}
+                <el-button type="primary" @click="goToEditPage">
+                    编辑资料
                 </el-button>
             </div>
             <div class="info-row">
-                <p><strong>类型：</strong>{{ user.type }}</p>
+                <p><strong>类型：</strong>{{ user.Category }}</p>
             </div>
         </div>
 
@@ -57,16 +57,26 @@
 </template>
 
 <script setup>
-    import { ref } from 'vue'
+
+    import { ref, onMounted } from 'vue'
+    import { useRoute, useRouter } from 'vue-router' // 引入 router
 
     const editing = ref(false)
+    const route = useRoute()
+    const router = useRouter() // 初始化 router
 
     const user = ref({
         username: 'Flicker',
-        type: '普通用户',
+        Id: '2353257',
+        Email: '3478448962@qq.com',
+        DateOfBirth: new Date(2005, 5, 14),
+        Gender: 'male',
+        PhoneNumber: '18781647827',
+        Category: '普通用户',
         level: 8,
         coins: 1500,
     })
+
 
     const posts = ref([
         { id: 1, title: '欢迎大家！', content: '这是我的第一个帖子，欢迎大家交流讨论。' },
@@ -74,12 +84,33 @@
         { id: 3, title: '求助', content: '遇到了一个问题，求教大家怎么解决。' },
         { id: 4, title: '闲聊', content: '今天心情不错，来这里聊聊天吧。' },
         { id: 5, title: '推荐好书', content: '最近看了一本书，非常推荐给大家。' },
-        { id: 5, title: '学习记录', content: '这是今天的学习成果！。' },
+        { id: 6, title: '学习记录', content: '这是今天的学习成果！。' },
     ])
+
+    onMounted(() => {
+        const data = JSON.parse(localStorage.getItem('user'))
+        if (data) {
+            user.value = data
+        }
+    })
+
+    function goToEditPage() {
+        router.push({
+            name: 'Editdocument',
+            query: {
+                username: user.value.username,
+                email: user.value.Email,
+                gender: user.value.Gender,
+                phone: user.value.PhoneNumber,
+                category: user.value.Category,
+            }
+        })
+    }
 
     function onFeedbackClick() {
         alert('打开反馈入口')
     }
+
 </script>
 
 <style scoped>
