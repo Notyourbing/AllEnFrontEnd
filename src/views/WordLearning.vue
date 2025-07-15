@@ -8,6 +8,49 @@
       </div>
       
       <div v-if="!isLearning">
+        <!-- 学习统计卡片 -->
+        <el-card class="stats-card" shadow="hover">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">总单词量</div>
+              <div class="stat-value">{{ learningStats.totalWords }}</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">已学单词</div>
+              <div class="stat-value">{{ learningStats.learnedWords }}</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">生词本</div>
+              <div class="stat-value">{{ learningStats.bookmarkedWords }}</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">今日学习</div>
+              <div class="stat-value">{{ learningStats.todayLearned }}</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">连续学习</div>
+              <div class="stat-value">{{ learningStats.streakDays }}天</div>
+            </div>
+          </div>
+          
+          <el-progress 
+            :percentage="Math.round((learningStats.learnedWords / learningStats.totalWords) * 100)" 
+            :stroke-width="10"
+            :color="progressColor">
+          </el-progress>
+
+          <div class="start-learning-btn">
+            <el-button 
+              type="primary" 
+              @click="startLearning" 
+              :disabled="wordsToLearn.length === 0"
+              round>
+              <el-icon class="el-icon--left"><Reading /></el-icon>
+              开始学习
+            </el-button>
+          </div>
+        </el-card>
+
         <!-- 筛选区域 -->
         <el-card class="filter-card" shadow="hover">
           <div class="filter-section" style="display: flex; justify-content: space-between; align-items: center;">
@@ -43,30 +86,6 @@
           </div>
         </el-card>
 
-        <!-- 学习进度 -->
-        <el-card class="progress-card" shadow="hover">
-          <div class="progress-content">
-            <div class="progress-stats">
-              <div class="stat-item">
-                <span class="stat-label">已学单词</span>
-                <span class="stat-value">{{ learnedWordsCount }}</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-label">今日学习</span>
-                <span class="stat-value">{{ learnedToday }}</span>
-              </div>
-            </div>
-            <el-button 
-              type="primary" 
-              @click="startLearning" 
-              :disabled="wordsToLearn.length === 0"
-              round>
-              <el-icon class="el-icon--left"><Reading /></el-icon>
-              开始学习
-            </el-button>
-          </div>
-        </el-card>
-
         <!-- 单词卡片列表 -->
         <WordList
           :words="filteredWords"
@@ -78,6 +97,28 @@
 
       <!-- 学习模式 -->
       <div v-else class="learning-mode">
+        <!-- 添加学习模式切换 -->
+        <div class="mode-switcher" v-if="!showResult">
+          <el-button 
+            class="mode-button" 
+            :class="{ active: currentMode === 'meaning' }"
+            @click="currentMode = 'meaning'">
+            英选中
+          </el-button>
+          <el-button 
+            class="mode-button" 
+            :class="{ active: currentMode === 'word' }"
+            @click="currentMode = 'word'">
+            中选英
+          </el-button>
+          <el-button 
+            class="mode-button" 
+            :class="{ active: currentMode === 'spelling' }"
+            @click="currentMode = 'spelling'">
+            拼写
+          </el-button>
+        </div>
+        
         <LearningMode
           :words-to-learn="wordsToLearn"
           :current-word-index="currentWordIndex"
@@ -104,7 +145,7 @@ import { ElMessage } from 'element-plus';
 import { Reading } from '@element-plus/icons-vue';
 import WordList from './WordList.vue';
 import LearningMode from './LearningMode.vue';
-import { Word, Option } from './types';
+import { Word, Option, ApiWordResponse } from './types';
 
 export default defineComponent({
   name: 'WordLearning',
@@ -129,97 +170,172 @@ export default defineComponent({
       examType: '',
     });
     
-    // 模拟数据
-    const words = ref<Word[]>([
-      {
-        id: 1,
-        text: 'persistent',
-        pronunciation: 'pərˈsɪstənt',
-        translation: '持续的，坚持不懈的',
-        examType: 'CET-6',
-        example: 'She was persistent in her efforts to improve her English.',
-        learned: false,
-        bookmarked: false,
-        errorCount: 0
-      },
-      {
-        id: 2,
-        text: 'diligent',
-        pronunciation: 'ˈdɪlɪdʒənt',
-        translation: '勤奋的',
-        examType: 'CET-4',
-        example: 'He is a diligent student who always completes his homework on time.',
-        learned: true,
-        bookmarked: true,
-        errorCount: 2
-      },
-      {
-        id: 3,
-        text: 'ambiguous',
-        pronunciation: 'æmˈbɪɡjuəs',
-        translation: '模棱两可的',
-        examType: '考研英语',
-        example: 'The instructions were ambiguous and confusing.',
-        learned: false,
-        bookmarked: false,
-        errorCount: 0
-      },
-      {
-        id: 4,
-        text: 'resilient',
-        pronunciation: 'rɪˈzɪliənt',
-        translation: '有弹性的，适应力强的',
-        examType: 'CET-6',
-        example: 'Children are often more resilient than adults.',
-        learned: false,
-        bookmarked: true,
-        errorCount: 1
-      },
-      {
-        id: 5,
-        text: 'ephemeral',
-        pronunciation: 'ɪˈfemərəl',
-        translation: '短暂的',
-        examType: 'CET-6',
-        example: 'The beauty of the cherry blossoms is ephemeral.',
-        learned: false,
-        bookmarked: false,
-        errorCount: 0
-      },
-      {
-        id: 6,
-        text: 'meticulous',
-        pronunciation: 'məˈtɪkjələs',
-        translation: '一丝不苟的',
-        examType: 'CET-6',
-        example: 'She is meticulous in her work, checking every detail carefully.',
-        learned: true,
-        bookmarked: false,
-        errorCount: 0
-      },
-      {
-        id: 7,
-        text: 'innovative',
-        pronunciation: 'ˈɪnəveɪtɪv',
-        translation: '创新的',
-        examType: 'CET-4',
-        example: 'The company is known for its innovative approach to problem solving.',
-        learned: false,
-        bookmarked: true,
-        errorCount: 3
-      },
-      {
-        id: 8,
-        text: 'algorithm',
-        pronunciation: 'ˈælɡərɪðəm',
-        translation: '算法',
-        examType: '考研英语',
-        example: 'This algorithm can process large amounts of data efficiently.',
-        learned: true,
-        bookmarked: false,
-        errorCount: 1
+    // 单词数据
+    const words = ref<Word[]>([]);
+    
+    // 用户ID
+    const userId = ref('114514'); // 可以从登录状态获取
+
+    // 学习统计
+    const learningStats = reactive({
+      totalWords: 0,
+      learnedWords: 0,
+      bookmarkedWords: 0,
+      todayLearned: 0,
+      correctRate: 0,
+      streakDays: 0
+    });
+
+    // 获取用户单词ID列表
+    const fetchUserWordIds = async (params: {
+      hasLearned?: number;
+      hasBookmarked?: number;
+      minCorrectCount?: number;
+      maxCorrectCount?: number;
+      minLearnCount?: number;
+      maxLearnCount?: number;
+    }) => {
+      try {
+        loading.value = true;
+        const queryParams = new URLSearchParams();
+        
+        // 设置查询参数
+        Object.entries(params).forEach(([key, value]) => {
+          if (value !== undefined && value !== -1) {
+            queryParams.set(key, value.toString());
+          }
+        });
+        
+        const response = await fetch(
+          `https://localhost:7071/api/Word/user/${userId.value}?${queryParams.toString()}`
+        );
+        
+        if (!response.ok) throw new Error('Network response was not ok');
+        
+        const data = await response.json();
+        return data.wordIds as number[];
+      } catch (error) {
+        console.error('Error fetching word IDs:', error);
+        ElMessage.error('获取单词列表失败');
+        return [];
+      } finally {
+        loading.value = false;
       }
-    ]);
+    };
+
+    // 获取学习统计数据
+    const fetchLearningStats = async () => {
+      try {
+        const [totalRes, learnedRes, bookmarkedRes] = await Promise.all([
+          fetchUserWordIds({}),
+          fetchUserWordIds({ hasLearned: 1 }),
+          fetchUserWordIds({ hasBookmarked: 1 })
+        ]);
+        
+        learningStats.totalWords = totalRes.length;
+        learningStats.learnedWords = learnedRes.length;
+        learningStats.bookmarkedWords = bookmarkedRes.length;
+        
+        // 这里可以添加获取今日学习数据和连续学习天数的逻辑
+        // 可以从本地存储或后端API获取
+        learningStats.todayLearned = parseInt(localStorage.getItem('todayLearned') || '0');
+        learningStats.streakDays = parseInt(localStorage.getItem('streakDays') || '0');
+      } catch (error) {
+        console.error('Error fetching learning stats:', error);
+      }
+    };
+
+    // 从后端获取单词数据
+    const fetchWord = async (id: number): Promise<Word> => {
+      try {
+        const response = await fetch(`https://localhost:7071/api/Word/by-id/${id}`);
+        if (!response.ok) throw new Error('Network response was not ok');
+        
+        const data: ApiWordResponse = await response.json();
+        
+        // 确定性考试类型分配
+        const examTypes = ['CET-4', 'CET-6', '考研英语'];
+        const examType = examTypes[id % examTypes.length];
+        
+        return {
+          id,
+          text: data.wordName,
+          pronunciation: generateStablePronunciation(data.wordName, id),
+          translation: data.chineseTranslations[0],
+          examType,
+          example: generateStableExample(data.wordName, data.chineseTranslations[0], id),
+          learned: false,
+          bookmarked: false,
+          errorCount: 0
+        };
+      } catch (error) {
+        console.error('Error fetching word:', error);
+        throw error;
+      }
+    };
+    
+    // 稳定的发音生成
+    const generateStablePronunciation = (word: string, id: number): string => {
+      // 使用单词ID作为种子确保稳定性
+      const syllables = id % 3 + 1;
+      let pronunciation = '';
+      for (let i = 0; i < word.length; i++) {
+        if (i % syllables === 0 && i > 0) pronunciation += "'";
+        pronunciation += word[i].toLowerCase();
+      }
+      return pronunciation;
+    };
+    
+    // 稳定的例句生成
+    const generateStableExample = (word: string, translation: string, id: number): string => {
+      const examples = [
+        `The word "${word}" means "${translation}" in this context.`,
+        `Can you use "${word}" in a sentence? It means "${translation}".`,
+        `"${word}" is an important vocabulary that translates to "${translation}".`,
+        `In the sentence, "${word}" refers to "${translation}".`
+      ];
+      return examples[id % examples.length];
+    };
+    
+    // 初始化加载单词数据
+    const loadWords = async () => {
+      loading.value = true;
+      try {
+        let wordIds: number[] = [];
+        
+        // 根据当前标签页获取不同的单词ID列表
+        if (activeTab.value === 'new') {
+          wordIds = await fetchUserWordIds({ hasLearned: 0 });
+        } else if (activeTab.value === 'review') {
+          wordIds = await fetchUserWordIds({ hasLearned: 1 });
+        } else if (activeTab.value === 'bookmark') {
+          wordIds = await fetchUserWordIds({ hasBookmarked: 1 });
+        }
+        
+        // 清空当前单词列表
+        words.value = [];
+        
+        // 分批加载单词详情（每次加载20个）
+        const batchSize = 50;
+        
+        for (let i = 0; i < wordIds.length && i < 500; i += batchSize) {
+          const batchIds = wordIds.slice(i, i + batchSize);
+          const batchPromises = batchIds.map(id => fetchWord(id));
+          const batchWords = await Promise.all(batchPromises);
+          
+          // 使用concat而不是直接赋值，避免UI跳动
+          words.value = words.value.concat(batchWords);
+          
+          // 小延迟让UI更新
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        
+      } catch (error) {
+        ElMessage.error('加载单词失败');
+      } finally {
+        loading.value = false;
+      }
+    };
     
     // 计算属性
     const filteredWords = computed(() => {
@@ -310,19 +426,22 @@ export default defineComponent({
     });
     
     // 方法
-    const searchWords = (tab: 'new' | 'review' | 'bookmark') => {
-      loading.value = true;
+    const searchWords = async (tab: 'new' | 'review' | 'bookmark') => {
       activeTab.value = tab;
-      
-      setTimeout(() => {
-        loading.value = false;
-      }, 300);
+      await loadWords();
     };
     
     const toggleBookmark = (word: Word) => {
       word.bookmarked = !word.bookmarked;
       const message = word.bookmarked ? '已添加到生词本' : '已从生词本移除';
       ElMessage.success(message);
+      
+      // 更新学习统计
+      if (word.bookmarked) {
+        learningStats.bookmarkedWords++;
+      } else {
+        learningStats.bookmarkedWords--;
+      }
     };
     
     const startLearning = () => {
@@ -331,16 +450,46 @@ export default defineComponent({
         return;
       }
       
+      // 重置学习状态
       isLearning.value = true;
       currentWordIndex.value = 0;
-      selectRandomMode();
       userSpelling.value = '';
       showResult.value = false;
+      
+      // 根据单词难度选择学习模式
+      selectAppropriateMode();
     };
     
-    const selectRandomMode = () => {
+    // 根据单词难度选择合适的学习模式
+    const selectAppropriateMode = () => {
+      const word = currentWord.value;
+      
+      // 根据错误次数选择不同的学习模式概率
       const modes: ('meaning' | 'word' | 'spelling')[] = ['meaning', 'word', 'spelling'];
-      currentMode.value = modes[Math.floor(Math.random() * modes.length)];
+      let weights: number[];
+      
+      if (word.errorCount === 0) {
+        // 新词或正确率高的词，增加拼写模式概率
+        weights = [0.4, 0.4, 0.2];
+      } else if (word.errorCount <= 2) {
+        // 中等难度的词，均衡分配
+        weights = [0.5, 0.3, 0.2];
+      } else {
+        // 高错误率的词，增加释义选择模式概率
+        weights = [0.6, 0.3, 0.1];
+      }
+      
+      // 根据权重随机选择模式
+      const random = Math.random();
+      let cumulativeWeight = 0;
+      
+      for (let i = 0; i < modes.length; i++) {
+        cumulativeWeight += weights[i];
+        if (random <= cumulativeWeight) {
+          currentMode.value = modes[i];
+          break;
+        }
+      }
     };
     
     const stopLearning = () => {
@@ -358,6 +507,11 @@ export default defineComponent({
           w.id === word.id ? { ...w, learned: true, errorCount: 0 } : w
         );
         learnedToday.value++;
+        learningStats.todayLearned++;
+        learningStats.learnedWords++;
+        
+        // 更新本地存储
+        localStorage.setItem('todayLearned', learningStats.todayLearned.toString());
       } else {
         words.value = words.value.map(w => 
           w.id === word.id ? { ...w, errorCount: w.errorCount + 1 } : w
@@ -368,19 +522,33 @@ export default defineComponent({
     const nextWord = () => {
       if (currentWordIndex.value < wordsToLearn.value.length - 1) {
         currentWordIndex.value++;
-        selectRandomMode();
+        selectAppropriateMode();
         userSpelling.value = '';
         showResult.value = false;
       } else {
         isLearning.value = false;
         ElMessage.success('恭喜完成本次学习!');
+        
+        // 更新连续学习天数
+        const lastLearnDate = localStorage.getItem('lastLearnDate');
+        const today = new Date().toDateString();
+        
+        if (lastLearnDate !== today) {
+          if (lastLearnDate && new Date(lastLearnDate).getTime() > new Date().getTime() - 86400000 * 2) {
+            learningStats.streakDays++;
+          } else {
+            learningStats.streakDays = 1;
+          }
+          localStorage.setItem('lastLearnDate', today);
+          localStorage.setItem('streakDays', learningStats.streakDays.toString());
+        }
       }
     };
     
     const prevWord = () => {
       if (currentWordIndex.value > 0) {
         currentWordIndex.value--;
-        selectRandomMode();
+        selectAppropriateMode();
         userSpelling.value = '';
         showResult.value = false;
       }
@@ -388,7 +556,8 @@ export default defineComponent({
     
     // 初始化
     onMounted(() => {
-      searchWords('new');
+      loadWords();
+      fetchLearningStats();
     });
     
     return {
@@ -411,7 +580,8 @@ export default defineComponent({
       meaningOptions,
       wordOptions,
       
-      // 进度相关
+      // 学习统计
+      learningStats,
       learnedToday,
       learnedWordsCount,
       learningProgress,
@@ -431,106 +601,204 @@ export default defineComponent({
 </script>
 
 <style scoped>
-  .word-learning {
-    padding: 20px;
-    max-width: 1200px;
-    margin: 0 auto;
-    width: 100%;
-  }
+.word-learning {
+  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
 
-  .page-header {
-    text-align: center;
-    margin-bottom: 30px;
-  }
+.page-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
 
-  .page-header h1 {
-    color: #ff66b3;
-    font-size: 28px;
-    margin-bottom: 10px;
-  }
+.page-header h1 {
+  color: #ff66b3;
+  font-size: 28px;
+  margin-bottom: 10px;
+}
 
-  .page-header p {
-    color: #606266;
-    font-size: 16px;
-  }
+.page-header p {
+  color: #606266;
+  font-size: 16px;
+}
 
-  .filter-card {
-    margin-bottom: 20px;
-  }
+.filter-card {
+  margin-bottom: 20px;
+}
 
+.filter-section {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.filter-section .el-button-group {
+  flex-shrink: 0;
+}
+
+.filter-section .el-select {
+  width: 180px;
+}
+
+/* 学习统计卡片 */
+.stats-card {
+  margin-bottom: 20px;
+  border-radius: 12px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.stat-card {
+  padding: 15px;
+  border-radius: 8px;
+  background: #f5f7fa;
+  text-align: center;
+  transition: all 0.3s;
+}
+
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: bold;
+  color: var(--el-color-primary);
+  margin: 5px 0;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: #909399;
+}
+
+/* 开始学习按钮 */
+.action-card {
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.action-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding: 10px 0;
+}
+
+.action-buttons .el-button {
+  padding: 12px 24px;
+  font-size: 16px;
+}
+
+/* 学习模式切换按钮 */
+.mode-switcher {
+  margin: 20px 0;
+  text-align: center;
+}
+
+.mode-button {
+  margin: 0 10px;
+  padding: 12px 24px;
+  border-radius: 20px;
+  font-weight: bold;
+  transition: all 0.3s;
+}
+
+.mode-button.active {
+  background-color: var(--el-color-primary);
+  color: white;
+}
+
+.learning-mode {
+  margin-bottom: 30px;
+}
+
+.start-learning-btn {
+  margin-top: 20px;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
   .filter-section {
-    display: flex;
-    gap: 15px;
-    align-items: center;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .filter-section .el-select {
     width: 100%;
   }
-
-  .filter-section .el-button-group {
-    flex-shrink: 0;
+  
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
   }
-
-  .filter-section .el-select {
-    width: 180px;
-  }
-
-  .progress-card {
-    margin-bottom: 20px;
-  }
-
-  .progress-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 20px;
-  }
-
-  .progress-stats {
-    display: flex;
-    gap: 30px;
-  }
-
-  .stat-item {
+  
+  .mode-switcher {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    gap: 10px;
   }
+  
+  .mode-button {
+    margin: 0;
+    width: 100%;
+  }
+}
 
-  .stat-label {
-    color: #909399;
-    font-size: 14px;
-    margin-bottom: 5px;
-  }
+.mode-button {
+  margin: 0 10px;
+  padding: 12px 24px;
+  border-radius: 20px;
+  font-weight: bold;
+  transition: all 0.3s;
+}
 
-  .stat-value {
-    color: #303133;
-    font-size: 24px;
-    font-weight: bold;
-  }
+.mode-button.active {
+  background-color: var(--el-color-primary);
+  color: white;
+}
 
-  .learning-mode {
-    margin-bottom: 30px;
-  }
+.learning-mode {
+  margin-bottom: 30px;
+}
 
-  @media (max-width: 768px) {
-    .filter-section {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-    
-    .filter-section .el-select {
-      width: 100%;
-    }
-    
-    .progress-content {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 15px;
-    }
-    
-    .progress-stats {
-      width: 100%;
-      justify-content: space-between;
-    }
+.start-learning-btn {
+  margin-top: 20px;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .filter-section {
+    flex-direction: column;
+    align-items: flex-start;
   }
+  
+  .filter-section .el-select {
+    width: 100%;
+  }
+  
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  
+  .mode-switcher {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .mode-button {
+    margin: 0;
+    width: 100%;
+  }
+}
 </style>

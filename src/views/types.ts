@@ -15,3 +15,11 @@ export interface Option {
   text: string;
   isCorrect: boolean;
 }
+
+export interface ApiWordResponse {
+  wordName: string;
+  // englishDefinitions: string[];
+  chineseTranslations: string[];
+}
+
+
