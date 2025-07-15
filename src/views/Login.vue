@@ -3,7 +3,7 @@
     <div class="login-box">
       <h2 class="login-title">个人中心登录</h2>
       <el-form
-        ref="loginForm"
+        ref="loginFormRef"
         :model="loginForm"
         :rules="loginRules"
         label-position="top"
@@ -58,7 +58,7 @@ const loginForm = ref({
 const loginRules = ref({
   email: [
     { required: true, message: '请输入邮箱地址', trigger: 'blur' },
-    { type: 'email', message: '请输入正确的邮箱地址', trigger: ['blur', 'change'] }
+    { type: 'email', message: '请输入正确的邮箱地址',trigger: ['blur', 'change'] }
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
@@ -69,22 +69,51 @@ const loginRules = ref({
 const loading = ref(false)
 const loginFormRef = ref(null)
 
+import axios from 'axios'
+
 const handleLogin = () => {
-  loginFormRef.value.validate((valid) => {
+  loginFormRef.value.validate(async (valid) => {
     if (valid) {
       loading.value = true
-      // 这里替换为实际的登录API调用
-      setTimeout(() => {
-        ElMessage.success('登录成功')
+      try {
+        const response = await axios.post('/api/user/login', {
+          email: loginForm.value.email,
+          password: loginForm.value.password
+        })
+
+        const data = response.data
+
+        // 保存角色和用户名等信息到 localStorage
         localStorage.setItem('isAuthenticated', 'true')
-        router.push('/') // 登录成功后跳转到首页
+        localStorage.setItem('role', data.category)  // 例如 'admin' 或 'user'
+        localStorage.setItem('userName', data.userName)
+
+        ElMessage.success(data.message || '登录成功')
+
+        // 根据身份跳转并打印调试信息
+      console.log('登录身份信息：', data.category);
+
+        if (data.category === 'admin') {
+          console.log('已识别为管理员身份，跳转至 /admin 页面');
+          router.push('/admin');
+        } else {
+          console.log('非管理员身份，跳转至 / 页面');
+           router.push('/');
+        }
+
+      } catch (error) {
+        if (error.response?.status === 401) {
+          ElMessage.error('用户名或密码错误')
+        } else {
+          ElMessage.error('服务器错误，请稍后再试')
+        }
+      } finally {
         loading.value = false
-      }, 1500)
-    } else {
-      return false
+      }
     }
   })
 }
+
 
 const handleRegister = () => {
   router.push('/register')

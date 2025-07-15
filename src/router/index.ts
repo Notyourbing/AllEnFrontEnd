@@ -4,6 +4,7 @@ import WordLearning from '../views/WordLearning.vue';
 import ReadLearning from '../views/ReadLearning.vue';
 import OralPractice from '../views/OralPractice.vue';
 import Login from '../views/Login.vue';
+import Admin from '../views/Admin.vue'
 
 
 const routes: Array<RouteRecordRaw> = [
@@ -31,8 +32,13 @@ const routes: Array<RouteRecordRaw> = [
     path: '/account',
     name: 'Account',
     component: Login
+  },
+  {
+  path: '/admin',
+  name: 'Admin',
+  component: Admin,
   }
-]
+  ]
 
 const router = createRouter({
   history: createWebHistory(),
