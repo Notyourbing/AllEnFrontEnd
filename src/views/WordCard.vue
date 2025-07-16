@@ -67,8 +67,12 @@ export default defineComponent({
 
 <style scoped>
 .word-item {
-  height: 100%;
+  display: flex;
+  flex-direction: column;
+  height: 100%; /* 确保卡片填满容器高度 */
+  min-height: 280px; /* 设置最小高度 */
   transition: all 0.3s;
+  position: relative; /* 为内部布局提供定位上下文 */
 }
 
 .word-item:hover {
@@ -80,7 +84,8 @@ export default defineComponent({
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+  flex-shrink: 0; /* 防止标题区域被压缩 */
 }
 
 .word-title {
@@ -91,32 +96,42 @@ export default defineComponent({
 }
 
 .word-content {
-  padding: 10px 0;
+  flex: 1; /* 关键属性 - 填充剩余空间 */
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+  /* 确保内容区域至少有一定高度 */
+  min-height: 150px;
 }
 
+/* 内容区域内的元素样式 */
 .pronunciation {
   color: #909399;
   font-style: italic;
-  margin-bottom: 30px;
-  margin: 5px 0;
-  font-size: 18px;
+  margin: 4px 0;
+  font-size: 16px;
+  line-height: 1.4;
+  flex-shrink: 0; /* 防止被压缩 */
 }
 
 .translation {
   color: #303133;
-  font-weight: 500; 
-  margin-bottom: 10px;
-  margin: 10px 0;
-  font-size: 24px;
+  font-weight: 500;
+  margin: 8px 0;
+  font-size: 18px;
+  line-height: 1.5;
+  flex-shrink: 0; /* 防止被压缩 */
 }
 
 .example {
   color: #606266;
   font-size: 14px;
-  margin: 10px 0;
+  margin: 8px 0 0; /* 顶部有间距，底部无间距 */
   line-height: 1.5;
+  flex: 1; /* 关键属性 - 填充剩余空间 */
+  min-height: 42px; /* 最小高度保证 */
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -125,7 +140,10 @@ export default defineComponent({
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 15px;
+  margin-top: auto; /* 关键属性 - 推到底部 */
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+  flex-shrink: 0; /* 防止页脚被压缩 */
 }
 
 .bookmark-btn {
@@ -150,11 +168,19 @@ export default defineComponent({
   gap: 5px;
 }
 
+/* 响应式调整 */
 @media (max-width: 768px) {
-  .word-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
+  .word-item {
+    min-height: 240px;
+  }
+  
+  .word-content {
+    min-height: 120px;
+  }
+  
+  .example {
+    min-height: 36px;
+    -webkit-line-clamp: 2;
   }
 }
 </style>

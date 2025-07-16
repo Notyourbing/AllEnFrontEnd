@@ -23,14 +23,6 @@
               <div class="stat-label">生词本</div>
               <div class="stat-value">{{ learningStats.bookmarkedWords }}</div>
             </div>
-            <div class="stat-card">
-              <div class="stat-label">今日学习</div>
-              <div class="stat-value">{{ learningStats.todayLearned }}</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">连续学习</div>
-              <div class="stat-value">{{ learningStats.streakDays }}天</div>
-            </div>
           </div>
           
           <el-progress 
@@ -253,6 +245,9 @@ export default defineComponent({
         
         const data: ApiWordResponse = await response.json();
         
+        // 处理翻译字符串，去除前后双引号
+        const cleanTranslation = data.chineseTranslations[0]?.replace(/^"|"$/g, '') || 'n. 核心，中心';
+        
         // 确定性考试类型分配
         const examTypes = ['CET-4', 'CET-6', '考研英语'];
         const examType = examTypes[id % examTypes.length];
@@ -261,9 +256,9 @@ export default defineComponent({
           id,
           text: data.wordName,
           pronunciation: generateStablePronunciation(data.wordName, id),
-          translation: data.chineseTranslations[0],
+          translation: cleanTranslation, // 使用处理后的翻译
           examType,
-          example: generateStableExample(data.wordName, data.chineseTranslations[0], id),
+          example: generateStableExample(data.wordName, id),
           learned: false,
           bookmarked: false,
           errorCount: 0
@@ -276,24 +271,109 @@ export default defineComponent({
     
     // 稳定的发音生成
     const generateStablePronunciation = (word: string, id: number): string => {
-      // 使用单词ID作为种子确保稳定性
-      const syllables = id % 3 + 1;
-      let pronunciation = '';
-      for (let i = 0; i < word.length; i++) {
-        if (i % syllables === 0 && i > 0) pronunciation += "'";
-        pronunciation += word[i].toLowerCase();
+      // 音标替换规则（元音+辅音）
+      const vowelMap: Record<string, string[]> = {
+        a: ["æ", "ɑ", "ʌ", "ə", "eɪ"],
+        e: ["ɛ", "ə", "i", "eɪ̯", "ɜ"],
+        i: ["ɪ", "i", "aɪ"],
+        o: ["ɒ", "ɔ", "ə", "oʊ", "aʊ"],
+        u: ["ʊ", "u", "ju", "ʌ", "ɚ"]
+      };
+      
+      const consonantMap: Record<string, string[]> = {
+        t: ["t", "θ", "tʃ"],
+        d: ["d", "dʒ"],
+        s: ["s", "ʃ", "ʒ"],
+        g: ["ɡ", "ʒ", "dʒ", "ŋ"],
+        r: ["r", "ɾ"],
+        y: ["j", "ɪ", "i"],
+        l: ["l", "əl"],
+        n: ["n", "ŋ", "ən"],
+        c: ["k", "s", "tʃ"]
+      };
+
+      // 稳定随机选择器（基于ID+位置）
+      const getStableChoice = (arr: string[], seed: number): string => {
+        return arr[(seed + id) % arr.length];
+      };
+
+      // 转小写处理
+      const lowerWord = word.toLowerCase();
+      let pronunciation = "";
+      
+      // 确定音节数（1-3个）
+      const syllableCount = (id % 3) + 1; 
+      const syllableLength = Math.max(1, Math.floor(lowerWord.length / syllableCount));
+      
+      // 主重音位置（第一个音节）
+      pronunciation += "ˈ";
+      
+      for (let i = 0; i < lowerWord.length; i++) {
+        const char = lowerWord[i];
+        let replacement = char;
+        
+        // 元音替换（概率60%）
+        if (vowelMap[char] && i % 3 !== id % 3) {
+          replacement = getStableChoice(vowelMap[char], i);
+        } 
+        // 辅音替换（概率40%）
+        else if (consonantMap[char] && (i + 1) % 4 === id % 4) {
+          replacement = getStableChoice(consonantMap[char], i);
+        }
+        
+        pronunciation += replacement;
+        
+        // 在音节分界处添加分隔符
+        const isSyllableBreak = i > 0 && 
+                                i < lowerWord.length - 1 && 
+                                (i % syllableLength === syllableLength - 1) && 
+                                (syllableCount > 1);
+        
+        if (isSyllableBreak) {
+          // 次重音（20%概率）
+          const useSecondary = (id + i) % 5 === 0;
+          pronunciation += "ˌ";
+        }
       }
+
       return pronunciation;
     };
     
     // 稳定的例句生成
-    const generateStableExample = (word: string, translation: string, id: number): string => {
+    const generateStableExample = (word: string, id: number): string => {
       const examples = [
-        `The word "${word}" means "${translation}" in this context.`,
-        `Can you use "${word}" in a sentence? It means "${translation}".`,
-        `"${word}" is an important vocabulary that translates to "${translation}".`,
-        `In the sentence, "${word}" refers to "${translation}".`
+        `She paused to consider the meaning of ${word} in her notebook.`,
+        `The professor emphasized understanding ${word} in our studies.`,
+        `Children often struggle to pronounce ${word} correctly on first attempt.`,
+        `His essay used ${word} to convey a particularly complex idea.`,
+        `The dictionary definition of ${word} surprised most students in class.`,
+        `Can you think of a situation where ${word} would be appropriate?`,
+        `The poet's clever use of ${word} created unexpected imagery.`,
+        `Journalists should avoid overusing ${word} in their reports.`,
+        `My vocabulary notebook has ${word} highlighted as a key term.`,
+        `This academic text features ${word} frequently throughout.`,
+        `I encountered ${word} while reading yesterday's newspaper.`,
+        `Language learners sometimes confuse ${word} with similar terms.`,
+        `The crossword puzzle clue pointed directly to ${word}.`,
+        `During the debate, she strategically incorporated ${word}.`,
+        `The etymology of ${word} traces back to ancient Latin roots.`,
+        `In technical contexts, ${word} carries a specialized meaning.`,
+        `Can you detect subtle nuances in how ${word} functions here?`,
+        `The toddler repeated ${word} with surprising clarity.`,
+        `Translating ${word} requires attention to cultural context.`,
+        `His eloquent speech lacked concrete examples of ${word}.`,
+        `${word} suddenly slipped my mind during the presentation.`,
+        `Editors often debate the proper usage of ${word}.`,
+        `This demonstrates a practical application of ${word}.`,
+        `Native speakers use ${word} more casually than learners expect.`,
+        `The distinction between ${word} and its synonym matters greatly.`,
+        `Literature enthusiasts appreciate when authors reinvent ${word}.`,
+        `In casual conversation, people rarely employ ${word} deliberately.`,
+        `Throughout the textbook, ${word} appears as a key concept.`,
+        `Linguists study how ${word} evolved over several centuries.`,
+        `Can you identify the grammatical role of ${word} in this sentence?`
       ];
+      
       return examples[id % examples.length];
     };
     
@@ -357,10 +437,15 @@ export default defineComponent({
     });
     
     const wordsToLearn = computed(() => {
+      let result = filteredWords.value;
+      
       if (activeTab.value === 'review') {
-        return [...filteredWords.value].sort((a, b) => b.errorCount - a.errorCount);
+        result = [...result].sort((a, b) => b.errorCount - a.errorCount);
       }
-      return filteredWords.value;
+      
+      // 每次只取10个单词
+      const count = Math.min(10, result.length);
+      return result.slice(0, count);
     });
     
     const currentWord = computed(() => {
@@ -368,9 +453,10 @@ export default defineComponent({
     });
     
     const meaningOptions = computed<Option[]>(() => {
-      if (!currentWord.value) return [];
+      if (!currentWord.value || words.value.length < 4) return [];
       
-      const wrongOptions = words.value
+      // 确保有足够的错误选项
+      const wrongOptions = [...words.value]
         .filter(word => word.id !== currentWord.value.id)
         .sort(() => 0.5 - Math.random())
         .slice(0, 3)
@@ -378,6 +464,14 @@ export default defineComponent({
           text: word.translation,
           isCorrect: false
         }));
+      
+      // 如果错误选项不足，使用默认选项补充
+      while (wrongOptions.length < 3) {
+        wrongOptions.push({
+          text: `释义${wrongOptions.length + 1}`,
+          isCorrect: false
+        });
+      }
       
       return [
         ...wrongOptions,
@@ -387,11 +481,11 @@ export default defineComponent({
         }
       ].sort(() => 0.5 - Math.random());
     });
-    
+
     const wordOptions = computed<Option[]>(() => {
-      if (!currentWord.value) return [];
+      if (!currentWord.value || words.value.length < 4) return [];
       
-      const wrongOptions = words.value
+      const wrongOptions = [...words.value]
         .filter(word => word.id !== currentWord.value.id)
         .sort(() => 0.5 - Math.random())
         .slice(0, 3)
@@ -399,6 +493,14 @@ export default defineComponent({
           text: word.text,
           isCorrect: false
         }));
+      
+      // 如果错误选项不足，使用默认选项补充
+      while (wrongOptions.length < 3) {
+        wrongOptions.push({
+          text: `word${wrongOptions.length + 1}`,
+          isCorrect: false
+        });
+      }
       
       return [
         ...wrongOptions,
@@ -526,7 +628,11 @@ export default defineComponent({
         userSpelling.value = '';
         showResult.value = false;
       } else {
+        // 学习结束后重置状态
         isLearning.value = false;
+        currentWordIndex.value = 0;
+        userSpelling.value = '';
+        showResult.value = false;
         ElMessage.success('恭喜完成本次学习!');
         
         // 更新连续学习天数

@@ -68,16 +68,16 @@
           <p class="question">请拼写对应的英文单词:</p>
           
           <el-input 
-            v-model="userSpelling" 
+            v-model="localSpelling" 
             placeholder="输入单词拼写"
-            @keyup.enter="checkAnswer(userSpelling.toLowerCase() === currentWord.text.toLowerCase())"
+            @keyup.enter="handleSpellingCheck"
             size="large">
           </el-input>
           
           <el-button 
             type="primary" 
-            @click="checkAnswer(userSpelling.toLowerCase() === currentWord.text.toLowerCase())"
-            :disabled="!userSpelling"
+            @click="handleSpellingCheck"
+            :disabled="!localSpelling"
             size="large"
             class="check-button">
             检查
@@ -125,7 +125,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType, computed } from 'vue';
+import { defineComponent, PropType, computed, ref, watch } from 'vue';
 import { 
   ArrowLeft, 
   ArrowRight,
@@ -184,6 +184,18 @@ export default defineComponent({
     'update:userSpelling'
   ],
   setup(props, { emit }) {
+    const localSpelling = ref(props.userSpelling);
+
+    // 监听props.userSpelling变化，同步到localSpelling
+    watch(() => props.userSpelling, (newVal) => {
+      localSpelling.value = newVal;
+    });
+
+    // 监听currentWordIndex变化，重置localSpelling
+    watch(() => props.currentWordIndex, () => {
+      localSpelling.value = '';
+    });
+
     const currentWord = computed(() => {
       return props.wordsToLearn[props.currentWordIndex];
     });
@@ -215,14 +227,22 @@ export default defineComponent({
       emit('check-answer', correct);
     };
 
+    const handleSpellingCheck = () => {
+      emit('update:userSpelling', localSpelling.value);
+      const isCorrect = localSpelling.value.trim().toLowerCase() === currentWord.value.text.toLowerCase();
+      checkAnswer(isCorrect);
+    };
+
     return {
+      localSpelling,
       currentWord,
       learningProgress,
       progressColor,
       stopLearning,
       prevWord,
       nextWord,
-      checkAnswer
+      checkAnswer,
+      handleSpellingCheck
     };
   }
 });
