@@ -6,6 +6,10 @@ import OralPractice from '../views/OralPractice.vue';
 import Login from '../views/Login.vue';
 import Admin from '../views/Admin.vue'
 
+import Register from'../views/Register.vue'
+import UserCenter from '../views/UserCenter.vue'
+import EditDocument from '../views/EditDocument.vue'
+
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -34,9 +38,23 @@ const routes: Array<RouteRecordRaw> = [
     component: Login
   },
   {
-  path: '/admin',
-  name: 'Admin',
-  component: Admin,
+    path: '/admin',
+    name: 'Admin',
+    component: Admin,
+  },
+  {
+    path: '/register',
+    name: 'Register',
+    component: Register
+  },
+    path: '/usercenter',
+    name: 'Usercenter',
+    component: UserCenter
+  },
+  {
+    path: '/editdocument',
+    name: 'Editdocument',
+    component: EditDocument
   }
   ]
 
