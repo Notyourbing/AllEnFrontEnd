@@ -41,10 +41,18 @@
           <el-button type="text" @click="handleRegister">注册账号</el-button>
           <el-button type="text" @click="handleForgotPassword">找回密码</el-button>
         </div>
+
+        <el-button
+          type="primary"
+          class="login-btn"
+          :loading="loading"
+          @click="handleLogin"
+        >
+          登录
+        </el-button>
       </el-form>
     </div>
   </div>
-
 </template>
 
 <script setup>
@@ -82,8 +90,8 @@ const handleLogin = () => {
       loading.value = true
       try {
         const response = await axios.post('/api/user/login', {
-          email: loginForm.value.email,
-          password: loginForm.value.password
+          email: loginForm.email,
+          password: loginForm.password
         })
         const data = response.data
         // 保存角色和用户名等信息到 localStorage
@@ -110,18 +118,16 @@ const handleLogin = () => {
         loading.value = false
       }
     }
-    })
-
-    const handleRegister = () => {
-        router.push('/register')
-    }
-
-    const handleForgotPassword = () => {
-        router.push('/forgot-password')
-    }
+  })
 }
 
+const handleRegister = () => {
+    router.push('/register')
+}
 
+const handleForgotPassword = () => {
+    router.push('/forgetpassword')
+}
 </script>
 
 <style scoped>
@@ -129,13 +135,13 @@ const handleLogin = () => {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 100vh;
+  min-height: 80vh;
   padding: 20px;
 }
 
 .login-box {
-  width: 600px;
-  padding: 60px 50px;
+  width: 500px;
+  padding: 30px 40px;
   background-color: #fff;
   border-radius: 16px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
@@ -212,4 +218,3 @@ const handleLogin = () => {
   }
 }
 </style>
-

@@ -61,7 +61,13 @@
         </el-form-item>
 
         <el-form-item label="生日" prop="birthday">
-          <el-date-picker v-model="infoForm.birthday" type="date" placeholder="选择日期" style="width: 100%;" />
+          <!-- 添加日期格式化 -->
+          <el-date-picker 
+            v-model="infoForm.birthday" 
+            type="date" 
+            placeholder="选择日期" 
+            style="width: 100%;"
+            value-format="YYYY-MM-DD" />
         </el-form-item>
 
         <el-form-item label="电话号码" prop="phone">
@@ -81,104 +87,187 @@
 import { ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
+import axios from 'axios'
 
-    const router = useRouter()
-    const step = ref(1)
-    const codeSent = ref(false)
-    const countdown = ref(60)
+const router = useRouter()
+const step = ref(1)
+const codeSent = ref(false)
+const countdown = ref(60)
+const emailForRegister = ref('')  // 存储验证通过的邮箱
 
-    const emailFormRef = ref(null)
-    const infoFormRef = ref(null)
+const emailFormRef = ref(null)
+const infoFormRef = ref(null)
 
-    const emailForm = reactive({
-    email: '',
-    code: ''
-    })
+const emailForm = reactive({
+  email: '',
+  code: ''
+})
 
-    const infoForm = reactive({
-    username: '',
-    password: '',
-    confirmPassword: '',
-    gender: '',
-    birthday: '',
-    phone: ''
-    })
+const infoForm = reactive({
+  username: '',
+  password: '',
+  confirmPassword: '',
+  gender: '',
+  birthday: '',
+  phone: ''
+})
 
-    const emailRules = {
-    email: [
-        { required: true, message: '请输入邮箱地址', trigger: 'blur' },
-        { type: 'email', message: '邮箱格式不正确', trigger: 'blur' }
-    ],
-    code: [
-        { required: true, message: '请输入验证码', trigger: 'blur' }
-    ]
-    }
+const emailRules = {
+  email: [
+    { required: true, message: '请输入邮箱地址', trigger: 'blur' },
+    { type: 'email', message: '邮箱格式不正确', trigger: 'blur' }
+  ],
+  code: [
+    { required: true, message: '请输入验证码', trigger: 'blur' }
+  ]
+}
 
-    const infoRules = {
-    username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
-    password: [
-        { required: true, message: '请输入密码', trigger: 'blur' },
-        { min: 6, max: 20, message: '长度在 6 到 20 个字符', trigger: 'blur' }
-    ],
-    confirmPassword: [
-        { required: true, message: '请确认密码', trigger: 'blur' },
-        {
-        validator: (rule, value, callback) => {
-            if (value !== infoForm.password) {
-            callback(new Error('两次密码输入不一致'))
-            } else {
-            callback()
-            }
-        },
-        trigger: 'blur'
+const infoRules = {
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, max: 20, message: '长度在 6 到 20 个字符', trigger: 'blur' }
+  ],
+  confirmPassword: [
+    { required: true, message: '请确认密码', trigger: 'blur' },
+    {
+      validator: (rule, value, callback) => {
+        if (value !== infoForm.password) {
+          callback(new Error('两次密码输入不一致'))
+        } else {
+          callback()
         }
-    ],
-    gender: [{ required: true, message: '请选择性别', trigger: 'change' }],
-    birthday: [{ required: true, message: '请选择生日', trigger: 'change' }],
-    phone: [{ required: true, message: '请输入电话', trigger: 'blur' }]
+      },
+      trigger: 'blur'
     }
+  ],
+  gender: [{ required: true, message: '请选择性别', trigger: 'change' }],
+  birthday: [{ required: true, message: '请选择生日', trigger: 'change' }],
+  phone: [
+    { required: true, message: '请输入电话', trigger: 'blur' },
+    { pattern: /^1[3-9]\d{9}$/, message: '请输入有效的手机号码', trigger: 'blur' }
+  ]
+}
 
-    const sendCode = () => {
-    if (!emailForm.email) {
-        ElMessage.warning('请先输入邮箱地址')
-        return
-    }
+const sendCode = async () => {
+  if (!emailForm.email) {
+    ElMessage.warning('请先输入邮箱地址')
+    return
+  }
 
+  try {
+    const response = await axios.post('https://localhost:7071/api/user/send-verification-code', {
+      email: emailForm.email
+    })
+
+    // 接口调用成功
+    ElMessage.success(response.data || '验证码已发送至邮箱')
     codeSent.value = true
-    ElMessage.success('验证码已发送至邮箱')
-    
+
     const timer = setInterval(() => {
-        countdown.value--
-        if (countdown.value <= 0) {
+      countdown.value--
+      if (countdown.value <= 0) {
         clearInterval(timer)
         codeSent.value = false
         countdown.value = 60
-        }
+      }
     }, 1000)
-    }
+  } catch (error) {
+    // 接口失败
+    console.error(error)
+    ElMessage.error(error.response?.data || '发送验证码失败')
+  }
+}
 
-    const verifyCode = () => {
-    emailFormRef.value.validate((valid) => {
-        if (valid) {
-        ElMessage.success('验证成功')
-        step.value = 2
-        }
+const verifyCode = async () => {
+  // 表单字段是否填写
+  if (!emailForm.email || !emailForm.code) {
+    ElMessage.warning('请填写邮箱和验证码')
+    return
+  }
+
+  try {
+    const response = await axios.post('https://localhost:7071/api/user/verify-code', {
+      email: emailForm.email,
+      code: emailForm.code
     })
-    }
 
-    const submitRegister = () => {
-    infoFormRef.value.validate((valid) => {
-        if (valid) {
-        ElMessage.success('注册成功！')
-        router.push('/login')
-        }
-    })
+    // 验证成功
+    if (response?.status === 200) {
+      ElMessage.success(response.data || '验证码验证成功');
+      // 保存验证通过的邮箱
+      emailForRegister.value = emailForm.email;
+      step.value = 2;
     }
+  } catch (error) {
+    console.error(error)
+    if (error.response?.status === 400) {
+      ElMessage.error(error.response.data || '验证码错误')
+    } else {
+      ElMessage.error('服务器错误，请稍后再试')
+    }
+  }
+}
 
-    const goBackToLogin = () => {
-    router.push('/login')
+// 修改后的注册提交方法
+const submitRegister = async () => {
+  try {
+    // 验证表单
+    await infoFormRef.value.validate()
+    
+    // 准备注册数据
+    const registerData = {
+      UserName: infoForm.username,
+      Password: infoForm.password,
+      Email: emailForRegister.value,  // 使用第一步验证的邮箱
+      Gender: infoForm.gender,
+      PhoneNumber: infoForm.phone,
+      DateOfBirth: infoForm.birthday, // 已经是YYYY-MM-DD格式
+      PasswordVerify: infoForm.confirmPassword
     }
+    
+    // 调用注册API
+    const response = await axios.post(
+      'https://localhost:7071/api/user/register', 
+      registerData
+    )
+    
+    // 处理响应
+      ElMessage.success('注册成功')
+      // 注册成功后跳转到登录页面
+      router.push('/account')
+    
+  } catch (error) {
+    console.error('注册错误:', error)
+    
+    // 错误处理
+    if (error.response) {
+      // 处理400错误（客户端错误）
+      if (error.response.status === 400) {
+        // 显示后端返回的具体错误信息
+        ElMessage.error(error.response.data || '注册失败，请检查输入')
+      } 
+      // 处理500错误
+      else if (error.response.status === 500) {
+        ElMessage.error('服务器内部错误，请稍后再试')
+      }
+    } 
+    // 处理网络错误
+    else if (error.request) {
+      ElMessage.error('网络错误，请检查您的连接')
+    } 
+    // 其他错误
+    else {
+      ElMessage.error('注册过程中发生未知错误')
+    }
+  }
+}
+
+const goBackToLogin = () => {
+  router.push('/account')
+}
 </script>
+
 
 <style scoped>
     .register-container {
