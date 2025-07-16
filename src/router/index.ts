@@ -9,7 +9,7 @@ import Admin from '../views/Admin.vue'
 import Register from'../views/Register.vue'
 import UserCenter from '../views/UserCenter.vue'
 import EditDocument from '../views/EditDocument.vue'
-
+import ForgetPassword from '../views/ForgetPassword.vue'
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -56,6 +56,11 @@ const routes: Array<RouteRecordRaw> = [
     path: '/editdocument',
     name: 'Editdocument',
     component: EditDocument
+  },
+    {
+    path: '/forgetpassword',
+    name: 'ForgetPassword',
+    component: ForgetPassword
   }
 ]
 
