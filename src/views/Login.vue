@@ -40,9 +40,11 @@
         <div class="action-buttons">
           <el-button type="text" @click="handleRegister">注册账号</el-button>
           <el-button type="text" @click="handleForgotPassword">找回密码</el-button>
-
         </div>
+      </el-form>
     </div>
+  </div>
+
 </template>
 
 <script setup>
@@ -83,19 +85,14 @@ const handleLogin = () => {
           email: loginForm.value.email,
           password: loginForm.value.password
         })
-
         const data = response.data
-
         // 保存角色和用户名等信息到 localStorage
         localStorage.setItem('isAuthenticated', 'true')
         localStorage.setItem('role', data.category)  // 例如 'admin' 或 'user'
         localStorage.setItem('userName', data.userName)
-
         ElMessage.success(data.message || '登录成功')
-
         // 根据身份跳转并打印调试信息
       console.log('登录身份信息：', data.category);
-
         if (data.category === 'admin') {
           console.log('已识别为管理员身份，跳转至 /admin 页面');
           router.push('/admin');
@@ -103,7 +100,6 @@ const handleLogin = () => {
           console.log('非管理员身份，跳转至 / 页面');
            router.push('/');
         }
-
       } catch (error) {
         if (error.response?.status === 401) {
           ElMessage.error('用户名或密码错误')
@@ -113,8 +109,8 @@ const handleLogin = () => {
       } finally {
         loading.value = false
       }
-
     }
+    })
 
     const handleRegister = () => {
         router.push('/register')
@@ -123,6 +119,9 @@ const handleLogin = () => {
     const handleForgotPassword = () => {
         router.push('/forgot-password')
     }
+}
+
+
 </script>
 
 <style scoped>

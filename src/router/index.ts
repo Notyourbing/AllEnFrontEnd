@@ -47,6 +47,7 @@ const routes: Array<RouteRecordRaw> = [
     name: 'Register',
     component: Register
   },
+  {
     path: '/usercenter',
     name: 'Usercenter',
     component: UserCenter
@@ -56,7 +57,7 @@ const routes: Array<RouteRecordRaw> = [
     name: 'Editdocument',
     component: EditDocument
   }
-  ]
+]
 
 const router = createRouter({
   history: createWebHistory(),
