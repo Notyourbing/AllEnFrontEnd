@@ -148,7 +148,7 @@ export default defineComponent({
   },
   setup() {
     // 状态管理
-    const activeTab = ref<'new' | 'review' | 'bookmark'>('new');
+    const activeTab = ref<'new' | 'review' | 'bookmark'>('review');
     const isLearning = ref(false);
     const showResult = ref(false);
     const isAnswerCorrect = ref(false);
@@ -178,6 +178,50 @@ export default defineComponent({
       streakDays: 0
     });
 
+    // API调用 - 更新单词学习状态
+    const updateWordLearnStatus = async (wordId: number, learned: boolean) => {
+      try {
+        const response = await fetch(
+          `https://localhost:7071/api/Word/user/learn/${userId.value}/${wordId}`, 
+          {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ learned })
+          }
+        );
+        
+        if (!response.ok) throw new Error('Network response was not ok');
+        //return await response.json();
+      } catch (error) {
+        console.error('Error updating learn status:', error);
+        throw error;
+      }
+    };
+
+    // API调用 - 更新单词收藏状态
+    const updateWordBookmarkStatus = async (wordId: number, bookmarked: boolean) => {
+      try {
+        const response = await fetch(
+          `https://localhost:7071/api/Word/user/bookmark/${userId.value}/${wordId}`, 
+          {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ bookmarked })
+          }
+        );
+        
+        if (!response.ok) throw new Error('Network response was not ok');
+        //return await response.json();
+      } catch (error) {
+        console.error('Error updating bookmark status:', error);
+        throw error;
+      }
+    };
+
     // 获取用户单词ID列表
     const fetchUserWordIds = async (params: {
       hasLearned?: number;
@@ -205,7 +249,8 @@ export default defineComponent({
         if (!response.ok) throw new Error('Network response was not ok');
         
         const data = await response.json();
-        return data.wordIds as number[];
+        // 确保返回的是wordIds数组
+        return Array.isArray(data.wordIds) ? data.wordIds : (data.wordIds ? [data.wordIds] : []);
       } catch (error) {
         console.error('Error fetching word IDs:', error);
         ElMessage.error('获取单词列表失败');
@@ -259,6 +304,9 @@ export default defineComponent({
           translation: cleanTranslation, // 使用处理后的翻译
           examType,
           example: generateStableExample(data.wordName, id),
+          // learned: data.hasLearned || false,
+          // bookmarked: data.hasBookmarked || false,
+          // errorCount: data.errorCount || 0
           learned: false,
           bookmarked: false,
           errorCount: 0
@@ -268,6 +316,34 @@ export default defineComponent({
         throw error;
       }
     };
+
+    // const fetchWord = async (id: number): Promise<Word> => {
+    //   try {
+    //     const response = await fetch(`https://localhost:7071/api/Word/by-id/${id}`);
+    //     if (!response.ok) throw new Error('Network response was not ok');
+        
+    //     const data: ApiWordResponse = await response.json();
+        
+    //     // 确保返回的数据结构正确
+    //     const hasLearned = data.hasLearned || false;
+    //     const hasBookmarked = data.hasBookmarked || false;
+        
+    //     return {
+    //       id,
+    //       text: data.wordName,
+    //       pronunciation: generateStablePronunciation(data.wordName, id),
+    //       translation: data.chineseTranslations[0]?.replace(/^"|"$/g, '') || 'n. 核心，中心',
+    //       examType: data.examType || 'CET-4',
+    //       example: generateStableExample(data.wordName, id),
+    //       learned: hasLearned,
+    //       bookmarked: hasBookmarked,
+    //       errorCount: data.errorCount || 0
+    //     };
+    //   } catch (error) {
+    //     console.error('Error fetching word:', error);
+    //     throw error;
+    //   }
+    // };
     
     // 稳定的发音生成
     const generateStablePronunciation = (word: string, id: number): string => {
@@ -332,7 +408,7 @@ export default defineComponent({
         if (isSyllableBreak) {
           // 次重音（20%概率）
           const useSecondary = (id + i) % 5 === 0;
-          pronunciation += "ˌ";
+          pronunciation += useSecondary ? "ˌ" : ".";
         }
       }
 
@@ -395,16 +471,33 @@ export default defineComponent({
         // 清空当前单词列表
         words.value = [];
         
-        // 分批加载单词详情（每次加载20个）
-        const batchSize = 50;
+        // 如果没有任何单词ID，直接返回
+        if (wordIds.length === 0) {
+          return;
+        }
         
-        for (let i = 0; i < wordIds.length && i < 500; i += batchSize) {
+        // 分批加载单词详情（每次加载20个）
+        const batchSize = 10;
+        
+        for (let i = 0; i < wordIds.length && i < 50; i += batchSize) {
           const batchIds = wordIds.slice(i, i + batchSize);
           const batchPromises = batchIds.map(id => fetchWord(id));
           const batchWords = await Promise.all(batchPromises);
           
+          // 更新单词的学习状态和收藏状态
+          const updatedWords = batchWords.map(word => {
+            // 从API获取实际的学习状态
+            const learned = activeTab.value === 'review' || word.learned;
+            const bookmarked = activeTab.value === 'bookmark' || word.bookmarked;
+            return {
+              ...word,
+              learned,
+              bookmarked
+            };
+          });
+          
           // 使用concat而不是直接赋值，避免UI跳动
-          words.value = words.value.concat(batchWords);
+          words.value = words.value.concat(updatedWords);
           
           // 小延迟让UI更新
           await new Promise(resolve => setTimeout(resolve, 50));
@@ -533,16 +626,30 @@ export default defineComponent({
       await loadWords();
     };
     
-    const toggleBookmark = (word: Word) => {
-      word.bookmarked = !word.bookmarked;
-      const message = word.bookmarked ? '已添加到生词本' : '已从生词本移除';
-      ElMessage.success(message);
-      
-      // 更新学习统计
-      if (word.bookmarked) {
-        learningStats.bookmarkedWords++;
-      } else {
-        learningStats.bookmarkedWords--;
+    const toggleBookmark = async (word: Word) => {
+      try {
+        // 调用API更新收藏状态
+        await updateWordBookmarkStatus(word.id, !word.bookmarked);
+        
+        // 更新本地状态
+        word.bookmarked = !word.bookmarked;
+        const message = word.bookmarked ? '已添加到生词本' : '已从生词本移除';
+        ElMessage.success(message);
+        
+        // 更新学习统计
+        if (word.bookmarked) {
+          learningStats.bookmarkedWords++;
+        } else {
+          learningStats.bookmarkedWords--;
+        }
+        
+        // 如果是生词本标签页且取消了收藏，重新加载单词
+        if (activeTab.value === 'bookmark' && !word.bookmarked) {
+          await loadWords();
+        }
+      } catch (error) {
+        console.error('Error toggling bookmark:', error);
+        ElMessage.error('操作失败，请重试');
       }
     };
     
@@ -599,25 +706,36 @@ export default defineComponent({
       ElMessage.info('已退出学习模式');
     };
     
-    const checkAnswer = (correct: boolean) => {
+    const checkAnswer = async (correct: boolean) => {
       isAnswerCorrect.value = correct;
       showResult.value = true;
       
       const word = currentWord.value;
-      if (correct) {
-        words.value = words.value.map(w => 
-          w.id === word.id ? { ...w, learned: true, errorCount: 0 } : w
-        );
-        learnedToday.value++;
-        learningStats.todayLearned++;
-        learningStats.learnedWords++;
-        
-        // 更新本地存储
-        localStorage.setItem('todayLearned', learningStats.todayLearned.toString());
-      } else {
-        words.value = words.value.map(w => 
-          w.id === word.id ? { ...w, errorCount: w.errorCount + 1 } : w
-        );
+      try {
+        if (correct) {
+          // 调用API更新学习状态
+          await updateWordLearnStatus(word.id, true);
+          
+          // 更新本地状态
+          words.value = words.value.map(w => 
+            w.id === word.id ? { ...w, learned: true, errorCount: 0 } : w
+          );
+          
+          learnedToday.value++;
+          learningStats.todayLearned++;
+          learningStats.learnedWords++;
+          
+          // 更新本地存储
+          localStorage.setItem('todayLearned', learningStats.todayLearned.toString());
+        } else {
+          // 更新本地错误计数
+          words.value = words.value.map(w => 
+            w.id === word.id ? { ...w, errorCount: w.errorCount + 1 } : w
+          );
+        }
+      } catch (error) {
+        console.error('Error updating word status:', error);
+        ElMessage.error('保存学习状态失败');
       }
     };
     
@@ -810,54 +928,6 @@ export default defineComponent({
 .mode-switcher {
   margin: 20px 0;
   text-align: center;
-}
-
-.mode-button {
-  margin: 0 10px;
-  padding: 12px 24px;
-  border-radius: 20px;
-  font-weight: bold;
-  transition: all 0.3s;
-}
-
-.mode-button.active {
-  background-color: var(--el-color-primary);
-  color: white;
-}
-
-.learning-mode {
-  margin-bottom: 30px;
-}
-
-.start-learning-btn {
-  margin-top: 20px;
-  text-align: center;
-}
-
-@media (max-width: 768px) {
-  .filter-section {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  
-  .filter-section .el-select {
-    width: 100%;
-  }
-  
-  .stats-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-  
-  .mode-switcher {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  
-  .mode-button {
-    margin: 0;
-    width: 100%;
-  }
 }
 
 .mode-button {
