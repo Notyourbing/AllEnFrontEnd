@@ -4,6 +4,9 @@ import WordLearning from '../views/WordLearning.vue';
 import ReadLearning from '../views/ReadLearning.vue';
 import OralPractice from '../views/OralPractice.vue';
 import Login from '../views/Login.vue';
+import UserCenter from '../views/UserCenter.vue'
+import EditDocument from '../views/EditDocument.vue'
+
 
 
 const routes: Array<RouteRecordRaw> = [
@@ -31,6 +34,16 @@ const routes: Array<RouteRecordRaw> = [
     path: '/account',
     name: 'Account',
     component: Login
+  },
+  {
+    path: '/usercenter',
+    name: 'Usercenter',
+    component: UserCenter
+  },
+  {
+    path: '/editdocument',
+    name: 'Editdocument',
+    component: EditDocument
   }
 ]
 
