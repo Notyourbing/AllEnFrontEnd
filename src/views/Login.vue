@@ -1,3 +1,4 @@
+<!-- src/views/UserCenter_Login.vue -->
 <template>
   <div class="wrapped">
     <div class="login-box">
@@ -39,19 +40,9 @@
         <div class="action-buttons">
           <el-button type="text" @click="handleRegister">注册账号</el-button>
           <el-button type="text" @click="handleForgotPassword">找回密码</el-button>
-        </div>
 
-        <el-button
-          type="primary"
-          class="login-btn"
-          @click="handleLogin"
-          :loading="loading"
-        >
-          登录
-        </el-button>
-      </el-form>
+        </div>
     </div>
-  </div>
 </template>
 
 <script setup>
@@ -91,17 +82,16 @@ const handleLogin = () => {
         router.push('/')
         loading.value = false
       }, 1500)
+
     }
-  })
-}
 
-const handleRegister = () => {
-  router.push('/register')
-}
+    const handleRegister = () => {
+        router.push('/register')
+    }
 
-const handleForgotPassword = () => {
-  router.push('/forgot-password')
-}
+    const handleForgotPassword = () => {
+        router.push('/forgot-password')
+    }
 </script>
 
 <style scoped>
@@ -192,3 +182,4 @@ const handleForgotPassword = () => {
   }
 }
 </style>
+
