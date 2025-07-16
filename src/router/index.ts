@@ -4,6 +4,8 @@ import WordLearning from '../views/WordLearning.vue';
 import ReadLearning from '../views/ReadLearning.vue';
 import OralPractice from '../views/OralPractice.vue';
 import Login from '../views/Login.vue';
+import Admin from '../views/Admin.vue'
+
 import Register from'../views/Register.vue'
 import UserCenter from '../views/UserCenter.vue'
 import EditDocument from '../views/EditDocument.vue'
@@ -36,6 +38,11 @@ const routes: Array<RouteRecordRaw> = [
     component: Login
   },
   {
+    path: '/admin',
+    name: 'Admin',
+    component: Admin,
+  },
+  {
     path: '/register',
     name: 'Register',
     component: Register
@@ -49,7 +56,7 @@ const routes: Array<RouteRecordRaw> = [
     name: 'Editdocument',
     component: EditDocument
   }
-]
+  ]
 
 const router = createRouter({
   history: createWebHistory(),

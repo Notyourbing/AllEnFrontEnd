@@ -60,7 +60,7 @@ const loginForm = reactive({
 const loginRules = {
   email: [
     { required: true, message: '请输入邮箱地址', trigger: 'blur' },
-    { type: 'email', message: '请输入正确的邮箱地址', trigger: ['blur', 'change'] }
+    { type: 'email', message: '请输入正确的邮箱地址',trigger: ['blur', 'change'] }
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
@@ -72,16 +72,47 @@ const loading = ref(false)
 const loginFormRef = ref(null)
 const editableNote = ref('')
 
+import axios from 'axios'
+
 const handleLogin = () => {
-  loginFormRef.value.validate((valid) => {
+  loginFormRef.value.validate(async (valid) => {
     if (valid) {
       loading.value = true
-      setTimeout(() => {
-        ElMessage.success('登录成功')
+      try {
+        const response = await axios.post('/api/user/login', {
+          email: loginForm.value.email,
+          password: loginForm.value.password
+        })
+
+        const data = response.data
+
+        // 保存角色和用户名等信息到 localStorage
         localStorage.setItem('isAuthenticated', 'true')
-        router.push('/')
+        localStorage.setItem('role', data.category)  // 例如 'admin' 或 'user'
+        localStorage.setItem('userName', data.userName)
+
+        ElMessage.success(data.message || '登录成功')
+
+        // 根据身份跳转并打印调试信息
+      console.log('登录身份信息：', data.category);
+
+        if (data.category === 'admin') {
+          console.log('已识别为管理员身份，跳转至 /admin 页面');
+          router.push('/admin');
+        } else {
+          console.log('非管理员身份，跳转至 / 页面');
+           router.push('/');
+        }
+
+      } catch (error) {
+        if (error.response?.status === 401) {
+          ElMessage.error('用户名或密码错误')
+        } else {
+          ElMessage.error('服务器错误，请稍后再试')
+        }
+      } finally {
         loading.value = false
-      }, 1500)
+      }
 
     }
 
