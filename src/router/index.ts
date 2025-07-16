@@ -48,8 +48,8 @@ const routes: Array<RouteRecordRaw> = [
     component: Register
   },
   {
-    path: '/usercenter',
-    name: 'Usercenter',
+    path: '/user_center',
+    name: 'UserCenter',
     component: UserCenter
   },
   {

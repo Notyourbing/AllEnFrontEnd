@@ -1,33 +1,31 @@
 ﻿<template>
     <div class="user-center-layout">
-        <!-- 顶部容器保持不变 -->
-        <div class="header-section">
-            <div class="top-row">
-                <el-avatar :size="80" src="" class="avatar" />
-                <div class="user-info">
-                    <h2>{{ user.username }}</h2>
-                </div>
-                <p class="level-badge"><strong>等级：</strong>Lv.{{ user.level }}</p>
-                <el-button type="primary" class="coins-button" plain>
-                    <strong>虚拟币：</strong>{{ user.coins }} 💰
-                </el-button>
-            </div>
-            <div class="document-row">
-                <el-button type="primary" @click="goToEditPage">
-                    编辑资料
-                </el-button>
-            </div>
-            <div class="info-row">
-                <p><strong>类型：</strong>{{ user.Category }}</p>
-            </div>
-        </div>
-
-        <hr class="divider" />
-
         <!-- 主体容器 -->
         <div class="main-container">
             <!-- 左侧区域 -->
             <div class="left-section">
+                <div class="header-section">
+                    <div class="top-row">
+                        <el-avatar :size="80" src="" class="avatar" />
+                        <div class="user-info">
+                            <h2>{{ user.username }}</h2>
+                        </div>
+                        <p class="level-badge"><strong>等级：</strong>Lv.{{ user.level }}</p>
+                        <el-button type="primary" class="coins-button" plain>
+                            <strong>虚拟币：</strong>{{ user.coins }} 💰
+                        </el-button>
+                    </div>
+
+                    <div class="document-row">
+                        <el-button type="primary" @click="goToEditPage">编辑资料</el-button>
+                    </div>
+
+                    <div class="info-row">
+                        <p><strong>类型：</strong>{{ user.Category }}</p>
+                    </div>
+                </div>
+
+                <!-- 按钮区 -->
                 <el-button type="primary" plain class="block-button">📦 我的资源</el-button>
                 <el-button type="primary" plain class="block-button">🏆 我的成就</el-button>
                 <el-button type="primary" plain class="block-button">👥 我的好友</el-button>
@@ -46,6 +44,7 @@
                 </div>
             </div>
         </div>
+
 
         <!-- 右下角反馈入口按钮 -->
         <el-tooltip content="点击这里反馈问题" placement="top">
@@ -123,13 +122,12 @@
         border-radius: 20px;
     }
 
-    /* 顶部区域 */
     .header-section {
-        background-color: #fff;
-        padding: 20px;
-        border-radius: 16px;
-        margin-bottom: 30px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        background-color: transparent;
+        padding: 0;
+        border-radius: 0;
+        margin-bottom: 0;
+        box-shadow: none;
     }
 
     .top-row {
@@ -197,16 +195,16 @@
 
     /* 左侧区域 */
     .left-section {
-        flex: 1;
+        flex: 1.3;
         background-color: #fff;
         border-radius: 16px;
-        padding: 0;
+        padding: 20px;
         display: flex;
         flex-direction: column;
-        gap: 0;
+        gap: 10px;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-        overflow: hidden;
-        height: 22vh;
+        overflow: auto;
+        height: 45vh;
     }
 
     .block-button {
@@ -237,8 +235,8 @@
 
     /* 右侧区域 */
     .right-section {
-        flex: 2;
-        height: 60vh;
+        flex: 1.7;
+        height: 75vh;
         background-color: #fff;
         border-radius: 16px;
         padding: 20px;
@@ -281,7 +279,6 @@
         padding: 16px;
     }
 
-
     .post-item {
         background: #fff;
         padding: 12px 16px;
@@ -317,4 +314,13 @@
         gap: 8px;
         padding: 0 16px;
     }
+
+    .avatar {
+        width: 60px !important;
+        height: 60px !important;
+        border-radius: 50% !important;
+        object-fit: cover;
+        flex-shrink: 0;
+    }
 </style>
+
