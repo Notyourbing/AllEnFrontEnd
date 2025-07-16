@@ -42,7 +42,7 @@ main {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 1rem;
+  padding: 0;
   background-color: #e6f7ff;
 }
 

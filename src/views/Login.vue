@@ -1,9 +1,19 @@
+<!-- src/views/UserCenter_Login.vue -->
 <template>
   <div class="wrapped">
     <div class="login-box">
-      <h2 class="login-title">个人中心登录</h2>
+      <h2 class="login-title">AllEn登录</h2>
+
+      <el-input
+        v-model="editableNote"
+        type="textarea"
+        :autosize="{ minRows: 2, maxRows: 4 }"
+        placeholder="登录AllEn账号，即可获取您在任何登陆过的设备上的单词，阅读，听力学习记录及其他权益"
+        class="editable-text"
+      ></el-input>
+
       <el-form
-        ref="loginForm"
+        ref="loginFormRef"
         :model="loginForm"
         :rules="loginRules"
         label-position="top"
@@ -14,7 +24,8 @@
             v-model="loginForm.email"
             placeholder="请输入邮箱"
             type="email"
-          />
+            spellcheck="false"
+          ></el-input>
         </el-form-item>
 
         <el-form-item label="用户密码" prop="password">
@@ -23,76 +34,94 @@
             placeholder="请输入密码"
             type="password"
             show-password
-          />
+          ></el-input>
         </el-form-item>
 
         <div class="action-buttons">
           <el-button type="text" @click="handleRegister">注册账号</el-button>
           <el-button type="text" @click="handleForgotPassword">找回密码</el-button>
         </div>
-
-        <el-button
-          type="primary"
-          class="login-btn"
-          @click="handleLogin"
-          :loading="loading"
-        >
-          登录
-        </el-button>
       </el-form>
     </div>
   </div>
+
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
-const loginForm = ref({
+
+const loginForm = reactive({
   email: '',
   password: ''
 })
 
-const loginRules = ref({
+const loginRules = {
   email: [
     { required: true, message: '请输入邮箱地址', trigger: 'blur' },
-    { type: 'email', message: '请输入正确的邮箱地址', trigger: ['blur', 'change'] }
+    { type: 'email', message: '请输入正确的邮箱地址',trigger: ['blur', 'change'] }
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 6, max: 20, message: '长度在 6 到 20 个字符', trigger: 'blur' }
   ]
-})
+}
 
 const loading = ref(false)
 const loginFormRef = ref(null)
+const editableNote = ref('')
+
+import axios from 'axios'
 
 const handleLogin = () => {
-  loginFormRef.value.validate((valid) => {
+  loginFormRef.value.validate(async (valid) => {
     if (valid) {
       loading.value = true
-      // 这里替换为实际的登录API调用
-      setTimeout(() => {
-        ElMessage.success('登录成功')
+      try {
+        const response = await axios.post('/api/user/login', {
+          email: loginForm.value.email,
+          password: loginForm.value.password
+        })
+        const data = response.data
+        // 保存角色和用户名等信息到 localStorage
         localStorage.setItem('isAuthenticated', 'true')
-        router.push('/') // 登录成功后跳转到首页
+        localStorage.setItem('role', data.category)  // 例如 'admin' 或 'user'
+        localStorage.setItem('userName', data.userName)
+        ElMessage.success(data.message || '登录成功')
+        // 根据身份跳转并打印调试信息
+      console.log('登录身份信息：', data.category);
+        if (data.category === 'admin') {
+          console.log('已识别为管理员身份，跳转至 /admin 页面');
+          router.push('/admin');
+        } else {
+          console.log('非管理员身份，跳转至 / 页面');
+           router.push('/');
+        }
+      } catch (error) {
+        if (error.response?.status === 401) {
+          ElMessage.error('用户名或密码错误')
+        } else {
+          ElMessage.error('服务器错误，请稍后再试')
+        }
+      } finally {
         loading.value = false
-      }, 1500)
-    } else {
-      return false
+      }
     }
-  })
+    })
+
+    const handleRegister = () => {
+        router.push('/register')
+    }
+
+    const handleForgotPassword = () => {
+        router.push('/forgot-password')
+    }
 }
 
-const handleRegister = () => {
-  router.push('/register')
-}
 
-const handleForgotPassword = () => {
-  router.push('/forgot-password')
-}
 </script>
 
 <style scoped>
@@ -101,60 +130,86 @@ const handleForgotPassword = () => {
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  width: 100%;
   padding: 20px;
-  background-color: #f5f7fa;
-  background-image: linear-gradient(120deg, #fdfbfb 0%, #ebedee 100%);
 }
 
 .login-box {
-  width: 420px;
-  padding: 40px;
+  width: 600px;
+  padding: 60px 50px;
   background-color: #fff;
-  border-radius: 12px;
-  box-shadow: 0 6px 18px 0 rgba(0, 0, 0, 0.1);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   transition: all 0.3s ease;
 }
 
 .login-box:hover {
-  box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.15);
-  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+  transform: translateY(-4px);
 }
 
 .login-title {
-  margin-bottom: 30px;
+  margin-bottom: 20px;
   text-align: center;
-  color: #303133;
-  font-size: 24px;
-  font-weight: 500;
+  color: #ff69b4; 
+  font-size: 30px;
+  font-weight: 600;
+}
+
+.editable-text {
+  margin-bottom: 20px;
+  font-size: 20px;
+}
+
+:deep(.editable-text .el-textarea__inner) {
+  font-size: 20px;
+  border: none;
+  box-shadow: none;
+  resize: none;
+  background-color: transparent;
+  color: #606266;
+  text-align: center; 
 }
 
 .login-form {
   margin-top: 20px;
 }
 
+:deep(.el-input__wrapper) {
+  height: 70px;   
+  font-size: 18px;
+  padding: 0 14px;
+  border-radius: 12px;    
+  box-sizing: border-box;
+}
+
 .action-buttons {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 30px;
+  font-size: 15px;
 }
 
 .login-btn {
   width: 100%;
-  margin-top: 10px;
-  height: 44px;
-  font-size: 16px;
+  height: 52px;
+  font-size: 18px;
+  margin-top: 15px;
 }
 
-/* 响应式设计 */
-@media (max-width: 480px) {
-  .wrapped {
-    padding: 10px;
-  }
-  
+@media (max-width: 768px) {
   .login-box {
     width: 100%;
-    padding: 30px 20px;
+    padding: 40px 20px;
+  }
+
+  .login-title {
+    font-size: 24px;
+  }
+
+  .login-btn {
+    font-size: 16px;
+    height: 48px;
   }
 }
 </style>
+
