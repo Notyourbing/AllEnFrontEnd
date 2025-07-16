@@ -54,15 +54,66 @@
         category: route.query.category || '',
     })
 
-    function onSubmit() {
-        console.log('修改后的数据：', form.value)
-        ElMessage.success('资料已保存')
-        router.push({ name: 'UserCenter' })
+    async function onSubmit() {
+        const userId = '2353257'
+        const updates = []
+
+        const genderMap = {
+            男: 'male',
+            女: 'female',
+            不愿透露: 'secret', 
+        }
+
+        if (form.value.username !== route.query.username) {
+            updates.push({ type: 'UserName', content: form.value.username })
+        }
+
+       
+        if (form.value.gender !== route.query.gender) {
+            const genderValue = genderMap[form.value.gender] || 'unknown'
+            updates.push({ type: 'Gender', content: genderValue })
+        }
+
+        if (form.value.phone !== route.query.phone) {
+            updates.push({ type: 'PhoneNumber', content: form.value.phone })
+        }
+
+        try {
+            for (const update of updates) {
+                const res = await fetch(`/api/User/updateprofile`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        id: userId,
+                        typeOfContent: update.type,
+                        content: update.content
+                    })
+                })
+
+                const result = await res.json()
+
+                if (!res.ok) {
+                    throw new Error(result.message || '更新失败')
+                }
+            }
+
+            ElMessage.success('资料已保存')
+            router.push({ name: 'UserCenter' })
+
+        } catch (err) {
+            console.error(err)
+            ElMessage.error('资料保存失败')
+        }
     }
+
+
 
     function onCancel() {
         router.push({ name: 'UserCenter' })
     }
+
 </script>
 
 <style scoped>
