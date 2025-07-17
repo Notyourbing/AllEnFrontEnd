@@ -56,7 +56,7 @@
   </div>
 </template>
 
-<!-- todo: 播放录音按钮优化，消除ai的星号（或者能显示markdown）, 思考中-->
+<!-- todo: 思考中-->
 <!-- todo: 优化prompt, 最后的总结 -->
 
 <script setup lang="ts">
@@ -64,6 +64,7 @@ import { ref, reactive, onMounted, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
 import 'element-plus/es/components/message/style/css';
 
+const sessionId = ref('');           // ① 新增：存后端返回的 sessionId
 const recording = ref(false);
 const recorder = ref<MediaRecorder | null>(null);
 const audioChunks = ref<Blob[]>([]);
@@ -82,6 +83,17 @@ onMounted(async () => {
     recorder.value.onstop = handleAudioStop;
   } catch {
     ElMessage.error('无法访问麦克风，请检查权限');
+  }
+
+  // 新增：启动会话，取 sessionId
+  try {
+    const resp = await fetch('/api/OralPractice/start', { method: 'POST' });
+    if (!resp.ok) throw new Error(`Status ${resp.status}`);
+    const json = await resp.json();
+    sessionId.value = json.sessionId;
+  } catch (err) {
+    console.error(err);
+    ElMessage.error('启动会话失败，请稍后重试');
   }
 });
 
@@ -104,16 +116,17 @@ async function handleAudioStop() {
   const blob = new Blob(chunks, { type: 'audio/webm' });
   const form = new FormData();
   form.append('audio', blob, 'voice.webm');
+  // ④ 修改：带上 sessionId 查询参数
+  const url = `/api/OralPractice/oralpractice?sessionId=${encodeURIComponent(sessionId.value)}`;
   try {
-    const res = await fetch('/api/OralPractice/oralpractice', { method: 'POST', body: form });
+    const res = await fetch(url, { method: 'POST', body: form });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    messages.push({ role: 'user', text: data.userText });
+    messages.push({ role: 'user',      text: data.userText });
     messages.push({ role: 'assistant', text: data.replyText, audioUrl: data.audioUrl });
     await nextTick();
     const audioEls = document.querySelectorAll<HTMLAudioElement>('.audio-player');
-    const lastAudio = audioEls[audioEls.length - 1];
-    lastAudio?.play();
+    audioEls[audioEls.length - 1]?.play();
   } catch (err: unknown) {
     console.error(err);
     const msg = err instanceof Error ? err.message : String(err);
@@ -151,12 +164,11 @@ function endConversation() {
   flex: 1;
   min-height: 0;    /* 重要：允许内部滚动 */
   height: 1000px;        /* 填满父容器高度 */
-  max-height: 80%;    /* 限制最大高度，配合 overflow 滚动 */
+  max-height: 60%;    /* 限制最大高度，配合 overflow 滚动 */
   padding: 16px;
   border-color:#e5e5ea;
   background: #f5f7fa;
   overflow-y: auto;
-  
 }
 .message-item {
   display: flex;
@@ -204,7 +216,9 @@ function endConversation() {
   margin-right: 8px;
 }
 .audio-player {
+  height: 38px;
   margin-top: 4px;
+  margin-left: 8px;
 }
 .chat-input-area {
   display: flex;
