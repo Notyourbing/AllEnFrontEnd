@@ -48,8 +48,13 @@
 
             <!-- 按钮 -->
             <el-form-item>
-                <el-button type="primary" @click="onSubmit">保存修改</el-button>
-                <el-button @click="onCancel">取消</el-button>
+                <div class="button-row">
+                    <div class="left-buttons">
+                        <el-button type="primary" @click="onSubmit">保存修改</el-button>
+                        <el-button @click="onCancel">取消</el-button>
+                    </div>
+                    <el-button type="danger" @click="onLogout">注销</el-button>
+                </div>
             </el-form-item>
         </el-form>
     </div>
@@ -58,15 +63,14 @@
 <script setup>
     import { useRoute, useRouter } from 'vue-router'
     import { ref } from 'vue'
-    import { ElMessage } from 'element-plus'
+    import { ElMessageBox, ElMessage } from 'element-plus'
+    import axios from 'axios'
 
     const route = useRoute()
     const router = useRouter()
 
-    console.log('route.query:', route.query);
-
     const form = ref({
-        userId : route.query.id,
+        userId: route.query.id,
         username: route.query.username,
         gender: route.query.gender || '',
         phone: route.query.phone || '',
@@ -76,7 +80,6 @@
     })
 
     async function onSubmit() {
-        
         const updates = []
 
         if (form.value.username !== route.query.username) {
@@ -98,7 +101,6 @@
 
         try {
             for (const update of updates) {
-                console.log(form.value.userId, update.type, update.content)
                 const res = await fetch(`/api/User/updateprofile`, {
                     method: 'PUT',
                     headers: {
@@ -119,6 +121,7 @@
 
             ElMessage.success('资料已保存')
 
+            // 更新 localStorage 中的用户信息
             const localUser = JSON.parse(localStorage.getItem('user') || '{}')
             localUser.username = form.value.username
             localUser.Gender = form.value.gender
@@ -131,6 +134,40 @@
             console.error(err)
             ElMessage.error('资料保存失败')
         }
+    }
+
+    function onCancel() {
+        router.push({ name: 'UserCenter' })
+    }
+
+    // 注销逻辑：弹出确认框，确认后调用后端
+    const onLogout = () => {
+        ElMessageBox.confirm(
+            '确定要注销并删除账号吗？此操作不可撤销。',
+            '注销确认',
+            {
+                confirmButtonText: '确认注销',
+                cancelButtonText: '取消',
+                type: 'warning',
+            }
+        )
+            .then(async () => {
+                try {
+                    const email = form.value.email
+                    const res = await axios.delete(`/api/User/delete?email=${encodeURIComponent(email)}`)
+                    ElMessage.success(res.data || '账号已注销')
+
+                    // 清除本地存储并跳转登录页
+                    localStorage.removeItem('user')
+                    router.push('/account')
+                } catch (err) {
+                    console.error(err)
+                    ElMessage.error(err.response?.data || '注销失败')
+                }
+            })
+            .catch(() => {
+                // 用户取消了
+            })
     }
 
     function beforeAvatarUpload(file) {
@@ -151,15 +188,10 @@
     function handleAvatarSuccess(response, file) {
         if (response && response.path) {
             form.value.avatarUrl = response.path
-            console.log('上传成功响应：', form.value.avatarUrl)
             ElMessage.success('头像上传成功')
         } else {
             ElMessage.error(response?.message || '上传失败')
         }
-    }
-
-    function onCancel() {
-        router.push({ name: 'UserCenter' })
     }
 </script>
 
@@ -248,5 +280,16 @@
         color: #999;
         background-color: #f5f5f5;
         cursor: not-allowed;
+    }
+
+    .button-row {
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .left-buttons {
+        display: flex;
+        gap: 10px;
     }
 </style>
