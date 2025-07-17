@@ -6,7 +6,8 @@
             <div class="left-section">
                 <div class="header-section">
                     <div class="top-row">
-                        <el-avatar :size="80" src="" class="avatar" />
+                        <!-- 头像显示 -->
+                        <el-avatar :size="80" :src="user.avatarUrl" class="avatar" />
                         <div class="user-info">
                             <h2>{{ user.username }}</h2>
                         </div>
@@ -65,15 +66,16 @@
     const router = useRouter() // 初始化 router
 
     const user = ref({
-        username: 'Flicker',
-        Id: '2353257',
-        Email: '3478448962@qq.com',
-        DateOfBirth: new Date(2005, 5, 14),
-        Gender: 'male',
-        PhoneNumber: '18781647827',
-        Category: '普通用户',
+        username: '',
+        Id: '',
+        Email: '',
+        DateOfBirth: new Date(),
+        Gender: '',
+        PhoneNumber: '',
+        Category: '',
         level: 8,
         coins: 1500,
+        avatarUrl: ''
     })
 
 
@@ -87,9 +89,28 @@
     ])
 
     onMounted(() => {
-        const data = JSON.parse(localStorage.getItem('user'))
+        let data = route.query
+        if (!data || !data.userName) {
+            const stored = localStorage.getItem('user')
+            if (stored) {
+                data = JSON.parse(stored)
+            }
+        }
+
+        // 初始化 user 数据
         if (data) {
-            user.value = data
+            user.value = {
+                username: data.userName,
+                Id: data.Id,
+                Email: data.Email || '',
+                DateOfBirth: new Date(data.DateOfBirth),
+                Gender: data.Gender || '',
+                PhoneNumber: data.PhoneNumber || '',
+                Category: data.Category || '',
+                level: parseInt(data.level || 0),
+                coins: parseInt(data.coins || 0),
+                avatarUrl: data.avatarUrl || ''
+            }
         }
     })
 
@@ -97,17 +118,27 @@
         router.push({
             name: 'Editdocument',
             query: {
+                id: user.value.Id,
                 username: user.value.username,
                 email: user.value.Email,
                 gender: user.value.Gender,
                 phone: user.value.PhoneNumber,
                 category: user.value.Category,
+                avatarUrl: user.value.avatarUrl
             }
         })
     }
 
     function onFeedbackClick() {
         alert('打开反馈入口')
+    }
+
+    function logout() {
+        // 清除 localStorage 中的用户信息
+        localStorage.removeItem('user')
+
+        // 跳转到登录页
+        router.push('/account')
     }
 
 </script>
@@ -322,5 +353,21 @@
         object-fit: cover;
         flex-shrink: 0;
     }
+
+    .logout-button {
+        margin: auto auto 0 auto;
+        width: 80%;
+        height: 40px;
+        font-size: 16px;
+        color: #f56c6c;
+        border-color: #f56c6c;
+    }
+
+        .logout-button:hover {
+            background-color: #f56c6c;
+            color: white;
+        }
+
+
 </style>
 
