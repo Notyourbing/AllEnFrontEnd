@@ -56,78 +56,95 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
-import { ElMessage } from 'element-plus'
-import { useRouter } from 'vue-router'
+    import { ref, reactive } from 'vue'
+    import { ElMessage } from 'element-plus'
+    import { useRouter } from 'vue-router'
 
-const router = useRouter()
+    const router = useRouter()
 
-const loginForm = reactive({
-  email: '',
-  password: ''
-})
+    const loginForm = reactive({
+      email: '',
+      password: ''
+    })
 
-const loginRules = {
-  email: [
-    { required: true, message: '请输入邮箱地址', trigger: 'blur' },
-    { type: 'email', message: '请输入正确的邮箱地址',trigger: ['blur', 'change'] }
-  ],
-  password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, max: 20, message: '长度在 6 到 20 个字符', trigger: 'blur' }
-  ]
-}
-
-const loading = ref(false)
-const loginFormRef = ref(null)
-const editableNote = ref('')
-
-import axios from 'axios'
-
-const handleLogin = () => {
-  loginFormRef.value.validate(async (valid) => {
-    if (valid) {
-      loading.value = true
-      try {
-        const response = await axios.post('/api/user/login', {
-          email: loginForm.email,
-          password: loginForm.password
-        })
-        const data = response.data
-        // 保存角色和用户名等信息到 localStorage
-        localStorage.setItem('isAuthenticated', 'true')
-        localStorage.setItem('role', data.category)  // 例如 'admin' 或 'user'
-        localStorage.setItem('userName', data.userName)
-        ElMessage.success(data.message || '登录成功')
-        // 根据身份跳转并打印调试信息
-      console.log('登录身份信息：', data.category);
-        if (data.category === 'admin') {
-          console.log('已识别为管理员身份，跳转至 /admin 页面');
-          router.push('/admin');
-        } else {
-          console.log('非管理员身份，跳转至 / 页面');
-           router.push('/');
-        }
-      } catch (error) {
-        if (error.response?.status === 401) {
-          ElMessage.error('用户名或密码错误')
-        } else {
-          ElMessage.error('服务器错误，请稍后再试')
-        }
-      } finally {
-        loading.value = false
-      }
+    const loginRules = {
+      email: [
+        { required: true, message: '请输入邮箱地址', trigger: 'blur' },
+        { type: 'email', message: '请输入正确的邮箱地址',trigger: ['blur', 'change'] }
+      ],
+      password: [
+        { required: true, message: '请输入密码', trigger: 'blur' },
+        { min: 6, max: 20, message: '长度在 6 到 20 个字符', trigger: 'blur' }
+      ]
     }
-  })
-}
 
-const handleRegister = () => {
-    router.push('/register')
-}
+    const loading = ref(false)
+    const loginFormRef = ref(null)
+    const editableNote = ref('')
 
-const handleForgotPassword = () => {
-    router.push('/forgetpassword')
-}
+    import axios from 'axios'
+
+    const handleLogin = () => {
+        loginFormRef.value.validate(async (valid) => {
+            if (valid) {
+                loading.value = true
+                try {
+                    const response = await axios.post('/api/user/login', {
+                        email: loginForm.email,
+                        password: loginForm.password
+                    })
+                    const data = response.data
+
+                    // 生成用户对象
+                    const userData = {
+                        userName: data.userName,
+                        Id: data.id,
+                        Email: data.email,
+                        DateOfBirth: data.birthday,
+                        Gender: data.gender,
+                        PhoneNumber: data.phoneNumber,
+                        Category: data.category,
+                        level: 8,
+                        coins: 1500,
+                        avatarUrl: data.avatarUrl
+                    }
+
+                    // 保存用户信息
+                    localStorage.setItem('user', JSON.stringify(userData))
+                    localStorage.setItem('isAuthenticated', 'true')
+                    localStorage.setItem('role', data.category)
+
+                    ElMessage.success(data.message || '登录成功')
+
+                    if (data.category === 'admin') {
+                        router.push('/admin')
+                    } else {
+                        router.push({
+                            path: '/user_center',
+                            query: userData
+                        })
+                    }
+                } catch (error) {
+                    if (error.response?.status === 401) {
+                        ElMessage.error('用户名或密码错误')
+                    } else {
+                        ElMessage.error('服务器错误，请稍后再试')
+                    }
+                } finally {
+                    loading.value = false
+                }
+            }
+        })
+    }
+
+
+    const handleRegister = () => {
+        router.push('/register')
+    }
+
+    const handleForgotPassword = () => {
+        router.push('/forgetpassword')
+    }
 </script>
 
 <style scoped>
