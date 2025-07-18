@@ -52,6 +52,8 @@
         const email = user?.Email;
 
         if (!email) {
+            localStorage.removeItem('user');
+            router.push('/account');
             ElMessage.error("用户邮箱不存在，无法退出");
             return;
         }
@@ -71,6 +73,7 @@
     } finally {
         // 无论请求成功与否都清除本地缓存并跳转
         localStorage.removeItem('user');
+        localStorage.clear();
         router.push('/account');
     }
     };
