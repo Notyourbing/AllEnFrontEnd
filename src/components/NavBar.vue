@@ -11,7 +11,7 @@
             <el-menu-item index="/word_learning">Word</el-menu-item>
             <el-menu-item index="/read_learning">Reading</el-menu-item>
             <el-menu-item index="/oral_practice">Oral</el-menu-item>
-            <el-menu-item index="/account">Account</el-menu-item>
+            <el-menu-item index="/user_center">UserCenter</el-menu-item>
         </el-menu>
 
         <!-- 退出按钮：固定在导航栏右侧 -->

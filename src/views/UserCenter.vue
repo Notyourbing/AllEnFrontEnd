@@ -146,7 +146,7 @@
 <style scoped>
     .user-center-layout {
         width: 70%;
-        height: 90vh;
+        min-height: 90vh;
         margin: 10px auto 30px auto;
         padding: 30px;
         background-color: #e6f7ff;
@@ -163,27 +163,34 @@
 
     .top-row {
         display: flex;
+        flex-wrap: wrap; 
         align-items: center;
-        gap: 20px;
-        margin-bottom: 10px;
+        gap: 12px;
     }
 
+    /* 用户名容器 */
+    .user-info {
+        min-width: 100px;
+        flex-shrink: 1;
+    }
+
+    /* 等级徽章 */
     .level-badge {
         background-color: #ff66b3;
         color: #fff;
         padding: 4px 12px;
         border-radius: 12px;
         font-weight: 600;
-        font-size: 16px;
+        font-size: 14px;
         white-space: nowrap;
+        flex-shrink: 0;
     }
 
+    /* 虚拟币按钮 */
     .coins-button {
-        margin-left: auto;
-        font-weight: 600;
-        font-size: 16px;
-        color: #ff66b3;
-        border-color: #ff66b3;
+        font-size: 14px;
+        white-space: nowrap;
+        flex-shrink: 0;
     }
 
         .coins-button:hover {
@@ -222,6 +229,8 @@
     .main-container {
         display: flex;
         gap: 40px;
+        align-items: flex-start; 
+        flex-wrap: wrap; 
     }
 
     /* 左侧区域 */
@@ -235,7 +244,7 @@
         gap: 10px;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         overflow: auto;
-        height: 45vh;
+        height: 30%;
     }
 
     .block-button {
@@ -351,7 +360,7 @@
         height: 60px !important;
         border-radius: 50% !important;
         object-fit: cover;
-        flex-shrink: 0;
+        flex-shrink: 0; 
     }
 
     .logout-button {
