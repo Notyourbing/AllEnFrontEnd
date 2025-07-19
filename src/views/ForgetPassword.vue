@@ -220,7 +220,7 @@ export default {
       form.verificationCode = ''
       passwordForm.newPassword = ''
       passwordForm.confirmPassword = ''
-      router.push('/account')
+      router.push('/')
     }
   } catch (error) {
     console.error(error)

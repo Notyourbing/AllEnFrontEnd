@@ -229,7 +229,7 @@
             console.log(registerData)
             await axios.post('https://localhost:7071/api/user/register', registerData)
             ElMessage.success('注册成功')
-            router.push('/account')
+            router.push('/')
         } catch (error) {
             console.error(error)
             ElMessage.error(error.response?.data || '注册失败')
