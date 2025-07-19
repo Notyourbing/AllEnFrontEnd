@@ -86,7 +86,7 @@
                 </el-form-item>
 
                 <div class="form-actions">
-                    <el-button type="primary" @click="submitRegister">注册</el-button>
+                    <el-button type="primary" @click="submitRegister" :disabled="!isFormComplete">注册</el-button>
                     <el-button type="text" @click="step = 1">上一步</el-button>
                 </div>
             </el-form>
@@ -99,6 +99,7 @@
     import { ElMessage } from 'element-plus'
     import { useRouter } from 'vue-router'
     import axios from 'axios'
+    import { computed } from 'vue'
  
     const uploadHeaders = ref({
         'Content-Type': 'multipart/form-data'
@@ -212,6 +213,18 @@
             ElMessage.error(error.response?.data || '验证码验证失败')
         }
     }
+
+    const isFormComplete = computed(() => {
+        return (
+            infoForm.username &&
+            infoForm.password &&
+            infoForm.confirmPassword &&
+            infoForm.gender &&
+            infoForm.birthday &&
+            infoForm.phone &&
+            infoForm.avatarUrl 
+    )
+    })
 
     const submitRegister = async () => {
         try {

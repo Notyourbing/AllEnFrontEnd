@@ -149,8 +149,8 @@
     }
 
     .login-box {
-        width: 500px;
-        padding: 30px 40px;
+        width: 450px;
+        padding: 30px 30px;
         background-color: #fff;
         border-radius: 16px;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
@@ -176,7 +176,7 @@
     }
 
     :deep(.editable-text .el-textarea__inner) {
-        font-size: 20px;
+        font-size: 16px;
         border: none;
         box-shadow: none;
         resize: none;
