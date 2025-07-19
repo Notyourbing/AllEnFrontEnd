@@ -13,7 +13,7 @@ import ForgetPassword from '../views/ForgetPassword.vue'
 
 const routes: Array<RouteRecordRaw> = [
   {
-    path: '/',
+    path: '/home',
     name: 'Home',
     component: Home
   },
@@ -33,7 +33,7 @@ const routes: Array<RouteRecordRaw> = [
     component: OralPractice
   },
   {
-    path: '/account',
+    path: '/',
     name: 'Account',
     component: Login
   },

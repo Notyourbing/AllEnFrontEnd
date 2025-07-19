@@ -264,7 +264,7 @@
 
 
     const goBackToLogin = () => {
-        router.push('/account')
+        router.push('/')
     }
 </script>
 
