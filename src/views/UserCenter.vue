@@ -89,10 +89,20 @@
     ])
 
     onMounted(() => {
+        
         let data = route.query
         if (!data || !data.userName) {
             const stored = localStorage.getItem('user')
             if (stored) {
+                const parsed = JSON.parse(stored)
+                if (parsed.Category=== 'admin') {
+                localStorage.setItem('user', JSON.stringify(parsed))
+                localStorage.setItem('isAuthenticated', 'true')
+                localStorage.setItem('role', parsed.Category)
+                localStorage.setItem('email', parsed.Email)
+
+                router.push('/admin')
+            }
                 data = JSON.parse(stored)
             }
         }
@@ -111,6 +121,10 @@
                 coins: parseInt(data.coins || 0),
                 avatarUrl: data.avatarUrl || ''
             }
+            console.log('有data')
+            console.log(user.value.username)
+            if(user.value.username===undefined)
+            router.push('/account')
         }
     })
 

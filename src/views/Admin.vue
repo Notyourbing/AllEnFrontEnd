@@ -4,7 +4,6 @@
       <h1>系统管理控制台</h1>
       <div class="admin-user">
         <span>欢迎，{{ userName }} ({{ role }})</span>
-        <el-button type="text" @click="logout">退出登录</el-button>
       </div>
     </div>
     
@@ -215,17 +214,19 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import axios from 'axios'  
+import { useRoute,useRouter } from 'vue-router' // 引入 router
 
+const route = useRoute()
 const router = useRouter()
+
 
 // 定义API基础路径
 const USERS_API = '/api/admin'
 
 const currentView = ref('dashboard')
-const userName = ref(localStorage.getItem('userName') || '管理员')
+const userName = ref(localStorage.getItem('username') || '管理员')
 const role = ref(localStorage.getItem('role') || 'unknown')
 
 const currentDate = computed(() => {
@@ -236,6 +237,20 @@ const currentDate = computed(() => {
     weekday: 'long'
   })
 })
+
+const user = ref({
+  username: '',
+  Id: '',
+  Email: '',
+  DateOfBirth: new Date(),
+  Gender: '',
+  PhoneNumber: '',
+  Category: '',
+  level: 8,
+  coins: 1500,
+  avatarUrl: ''
+})
+
 
 const handleMenuSelect = (view) => {
   currentView.value = view
@@ -414,17 +429,38 @@ const handleDeleteUser = async (user) => {
   }
 }
 
-// 登出功能
-const logout = () => {
-  localStorage.removeItem('token')
-  localStorage.removeItem('userName')
-  localStorage.removeItem('role')
-  router.push('/login')
+onMounted(() => {
+  window.addEventListener('unload', handlePageUnload)
+  let data = route.query
+        if (!data || !data.userName) {
+            const stored = localStorage.getItem('user')
+            if (stored) {
+                data = JSON.parse(stored)
+            }
+        }
+
+        // 初始化 user 数据
+        if (data) {
+            user.value = {
+                username: data.userName,
+                Id: data.Id,
+                Email: data.Email || '',
+                DateOfBirth: new Date(data.DateOfBirth),
+                Gender: data.Gender || '',
+                PhoneNumber: data.PhoneNumber || '',
+                Category: data.Category || '',
+                level: parseInt(data.level || 0),
+                coins: parseInt(data.coins || 0),
+                avatarUrl: data.avatarUrl || ''
+            }
+          }
+})
+
+const handlePageUnload = () => {
+  const AEmail = localStorage.getItem('email')
+  if (!AEmail) return
 }
 
-onMounted(() => {
-  // 初始不加载用户数据
-})
 </script>
 
 <style scoped>

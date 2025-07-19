@@ -89,10 +89,13 @@
 <script>
 import { ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
+import axios from 'axios'
+import { useRouter } from 'vue-router'
 
 export default {
   name: 'PasswordRecovery',
   setup() {
+    const router = useRouter()
     const currentStep = ref(1)
     const countdown = ref(0)
 
@@ -100,6 +103,10 @@ export default {
       email: '',
       verificationCode: ''
     })
+
+    const emailForgot = ref('')
+
+    const codeSent = ref(false)
 
     const passwordForm = reactive({
       newPassword: '',
@@ -139,38 +146,88 @@ export default {
       }
     }
 
-    const sendVerificationCode = () => {
+    const sendVerificationCode = async() => {
       if (!form.email) {
         ElMessage.warning('请先输入邮箱')
         return
       }
+      try {
+            await axios.post('https://localhost:7071/api/user/send-verification-code', {
+                email: form.email,
+                purpose:'reset'
+            })
+            ElMessage.success('验证码已发送')
+            codeSent.value = true
 
-      countdown.value = 60
-      const timer = setInterval(() => {
-        countdown.value--
-        if (countdown.value <= 0) clearInterval(timer)
-      }, 1000)
-
-      ElMessage.success('验证码已发送至您的邮箱')
+            const timer = setInterval(() => {
+                countdown.value--
+                if (countdown.value <= 0) {
+                    clearInterval(timer)
+                    codeSent.value = false
+                    countdown.value = 60
+                }
+            }, 1000)
+        } catch (error) {
+            console.error(error)
+            ElMessage.error(error.response?.data || '发送验证码失败')
+        }
     }
 
-    const handleStep1Submit = () => {
-      setTimeout(() => {
-        ElMessage.success('验证成功，请设置新密码')
-        currentStep.value = 2
-      }, 500)
+    const handleStep1Submit = async() => {
+      if (!form.email || !form.verificationCode) {
+            ElMessage.warning('请填写邮箱和验证码')
+            return
+        }
+
+        try {
+            const response = await axios.post('https://localhost:7071/api/user/verify-code', {
+                email: form.email,
+                code: form.verificationCode
+            })
+
+            if (response.status === 200) {
+                ElMessage.success('验证成功，请设置新密码')
+                emailForgot.value = form.email
+                currentStep.value = 2
+            }
+        } catch (error) {
+            console.error(error)
+            ElMessage.error(error.response?.data || '验证码验证失败')
+        }
     }
 
-    const handleStep2Submit = () => {
-      setTimeout(() => {
-        ElMessage.success('密码重置成功')
-        currentStep.value = 1
-        form.email = ''
-        form.verificationCode = ''
-        passwordForm.newPassword = ''
-        passwordForm.confirmPassword = ''
-      }, 500)
+    const handleStep2Submit = async () => {
+  if (!passwordForm.newPassword || !passwordForm.confirmPassword) {
+    ElMessage.warning('请填写完整的新密码')
+    return
+  }
+
+  if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+    ElMessage.error('两次密码输入不一致')
+    return
+  }
+
+  try {
+    const response = await axios.put('https://localhost:7071/api/user/changePassword', {
+      email: emailForgot.value, // 前面已验证的邮箱
+      newPassword: passwordForm.newPassword
+    })
+
+    if (response.status === 200) {
+      ElMessage.success('密码重置成功')
+      currentStep.value = 1
+      form.email = ''
+      form.verificationCode = ''
+      passwordForm.newPassword = ''
+      passwordForm.confirmPassword = ''
+      router.push('/account')
     }
+  } catch (error) {
+    console.error(error)
+    ElMessage.error(error.response?.data || '密码修改失败')
+  }
+}
+
 
     return {
       currentStep,

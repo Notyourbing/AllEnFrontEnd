@@ -171,7 +171,7 @@
 
         try {
             await axios.post('https://localhost:7071/api/user/send-verification-code', {
-                email: emailForm.email
+                email: emailForm.email,
             })
             ElMessage.success('验证码已发送')
             codeSent.value = true

@@ -113,6 +113,8 @@
                     localStorage.setItem('user', JSON.stringify(userData))
                     localStorage.setItem('isAuthenticated', 'true')
                     localStorage.setItem('role', data.category)
+                    localStorage.setItem('email', data.email)
+                    localStorage.setItem('username', data.userName)
 
                     ElMessage.success(data.message || '登录成功')
 
