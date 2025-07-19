@@ -124,7 +124,7 @@
             console.log('有data')
             console.log(user.value.username)
             if(user.value.username===undefined)
-            router.push('/account')
+            router.push('/')
         }
     })
 
@@ -152,7 +152,7 @@
         localStorage.removeItem('user')
 
         // 跳转到登录页
-        router.push('/account')
+        router.push('/')
     }
 
 </script>

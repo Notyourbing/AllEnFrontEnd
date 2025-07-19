@@ -159,7 +159,7 @@
 
                     // 清除本地存储并跳转登录页
                     localStorage.removeItem('user')
-                    router.push('/account')
+                    router.push('/')
                 } catch (err) {
                     console.error(err)
                     ElMessage.error(err.response?.data || '注销失败')
@@ -198,7 +198,7 @@
 <style scoped>
     .edit-container {
         width: 70%;
-        height: 70vh;
+        height: 60%;
         margin: 40px auto;
         padding: 30px;
         background-color: #ffffff;
