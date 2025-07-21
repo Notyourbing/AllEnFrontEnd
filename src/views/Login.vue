@@ -1,4 +1,3 @@
-<!-- src/views/UserCenter_Login.vue -->
 <template>
     <div class="wrapped">
         <div class="login-box">
