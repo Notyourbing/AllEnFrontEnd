@@ -123,11 +123,12 @@
 
             // 更新 localStorage 中的用户信息
             const localUser = JSON.parse(localStorage.getItem('user') || '{}')
-            localUser.username = form.value.username
+            localUser.userName = form.value.username
             localUser.Gender = form.value.gender
             localUser.PhoneNumber = form.value.phone
             localUser.avatarUrl = form.value.avatarUrl
             localStorage.setItem('user', JSON.stringify(localUser))
+
 
             router.push({ name: 'UserCenter' })
         } catch (err) {

@@ -58,7 +58,7 @@
 
 <script setup>
 
-    import { ref, onMounted } from 'vue'
+    import { ref, onMounted, watch } from 'vue'
     import { useRoute, useRouter } from 'vue-router' // 引入 router
 
     const editing = ref(false)
@@ -90,7 +90,7 @@
 
     onMounted(() => {
         
-        let data = route.query
+        let data = localStorage.getItem('user')
         if (!data || !data.userName) {
             const stored = localStorage.getItem('user')
             if (stored) {
@@ -121,10 +121,29 @@
                 coins: parseInt(data.coins || 0),
                 avatarUrl: data.avatarUrl || ''
             }
-            console.log('有data')
+            console.log('存在data')
             console.log(user.value.username)
             if(user.value.username===undefined)
             router.push('/')
+        }
+    })
+
+    watch(() => route.fullPath, () => {
+        const stored = localStorage.getItem('user')
+        if (stored) {
+            const data = JSON.parse(stored)
+            user.value = {
+                username: data.userName || data.username,
+                Id: data.Id,
+                Email: data.Email || '',
+                DateOfBirth: new Date(data.DateOfBirth),
+                Gender: data.Gender || '',
+                PhoneNumber: data.PhoneNumber || '',
+                Category: data.Category || '',
+                level: parseInt(data.level || 0),
+                coins: parseInt(data.coins || 0),
+                avatarUrl: data.avatarUrl || ''
+            }
         }
     })
 
