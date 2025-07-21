@@ -10,7 +10,7 @@
 
         <!-- 页脚区域 -->
         <footer>
-            <p>&copy; 2025 English Learning Web</p>
+            <p>&copy; 2025 AllEn Team</p>
         </footer>
     </div>
 </template>
