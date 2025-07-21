@@ -9,6 +9,7 @@ import Register from '../views/Register.vue'
 import UserCenter from '../views/UserCenter.vue'
 import EditDocument from '../views/EditDocument.vue'
 import ForgetPassword from '../views/ForgetPassword.vue'
+import ListeningPractice from '../views/ListeningPractice.vue';
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -30,6 +31,11 @@ const routes: Array<RouteRecordRaw> = [
     path: '/oral_practice',
     name: 'OralPractice',
     component: OralPractice
+  },
+  {
+    path: '/listening_practice',
+    name: 'ListeningPractice',
+    component: ListeningPractice
   },
   {
     path: '/',
