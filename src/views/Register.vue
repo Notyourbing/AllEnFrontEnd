@@ -100,10 +100,6 @@
     import { useRouter } from 'vue-router'
     import axios from 'axios'
     import { computed } from 'vue'
- 
-    const uploadHeaders = ref({
-        'Content-Type': 'multipart/form-data'
-    })
 
     const router = useRouter()
     const step = ref(1)
