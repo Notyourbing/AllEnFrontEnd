@@ -36,9 +36,12 @@
             </div>
           </el-form-item>
 
-          <el-button type="primary" @click="handleStep1Submit" class="submit-btn enlarged-button">
-            验证
-          </el-button>
+          <div class="form-actions">
+            <el-button type="primary" @click="handleStep1Submit" class="submit-btn enlarged-button">
+              验证
+            </el-button>
+            <el-button type="text" @click="goBackToLogin" class="back-btn">返回登录</el-button>
+          </div>
         </el-form>
       </div>
 
@@ -77,9 +80,12 @@
             />
           </el-form-item>
 
-          <el-button type="primary" @click="handleStep2Submit" class="submit-btn enlarged-button">
-            提交
-          </el-button>
+          <div class="form-actions">
+            <el-button type="primary" @click="handleStep2Submit" class="submit-btn enlarged-button">
+              提交
+            </el-button>
+            <el-button type="text" @click="goBackToLogin" class="back-btn">返回登录</el-button>
+          </div>
         </el-form>
       </div>
     </div>
@@ -89,10 +95,13 @@
 <script>
 import { ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
+import axios from 'axios'
+import { useRouter } from 'vue-router'
 
 export default {
   name: 'PasswordRecovery',
   setup() {
+    const router = useRouter()
     const currentStep = ref(1)
     const countdown = ref(0)
 
@@ -100,6 +109,10 @@ export default {
       email: '',
       verificationCode: ''
     })
+
+    const emailForgot = ref('')
+
+    const codeSent = ref(false)
 
     const passwordForm = reactive({
       newPassword: '',
@@ -139,37 +152,97 @@ export default {
       }
     }
 
-    const sendVerificationCode = () => {
+    const goBackToLogin = () => {
+      router.push('/')
+    }
+
+    const sendVerificationCode = async() => {
       if (!form.email) {
         ElMessage.warning('请先输入邮箱')
         return
       }
+      try {
+            await axios.post('https://localhost:7071/api/user/send-verification-code', {
+                email: form.email,
+                purpose:'reset'
+            })
+            ElMessage.success('验证码已发送')
+            codeSent.value = true
+            countdown.value = 60;
 
-      countdown.value = 60
-      const timer = setInterval(() => {
-        countdown.value--
-        if (countdown.value <= 0) clearInterval(timer)
-      }, 1000)
+              if (window.verificationTimer) {
+              clearInterval(window.verificationTimer);
+              }
+            window.verificationTimer = setInterval(() => {
+              countdown.value--;
+              
+              if (countdown.value <= 0) {
+                clearInterval(window.verificationTimer);
+                codeSent.value = false;
+                countdown.value = 0; 
+              }
+            }, 1000);
 
-      ElMessage.success('验证码已发送至您的邮箱')
+
+        } catch (error) {
+            console.error(error)
+            ElMessage.error(error.response?.data || '发送验证码失败')
+        }
     }
 
-    const handleStep1Submit = () => {
-      setTimeout(() => {
-        ElMessage.success('验证成功，请设置新密码')
-        currentStep.value = 2
-      }, 500)
+    const handleStep1Submit = async() => {
+      if (!form.email || !form.verificationCode) {
+            ElMessage.warning('请填写邮箱和验证码')
+            return
+        }
+
+        try {
+            const response = await axios.post('https://localhost:7071/api/user/verify-code', {
+                email: form.email,
+                code: form.verificationCode
+            })
+
+            if (response.status === 200) {
+                ElMessage.success('验证成功，请设置新密码')
+                emailForgot.value = form.email
+                currentStep.value = 2
+            }
+        } catch (error) {
+            console.error(error)
+            ElMessage.error(error.response?.data || '验证码验证失败')
+        }
     }
 
-    const handleStep2Submit = () => {
-      setTimeout(() => {
-        ElMessage.success('密码重置成功')
-        currentStep.value = 1
-        form.email = ''
-        form.verificationCode = ''
-        passwordForm.newPassword = ''
-        passwordForm.confirmPassword = ''
-      }, 500)
+    const handleStep2Submit = async () => {
+      if (!passwordForm.newPassword || !passwordForm.confirmPassword) {
+        ElMessage.warning('请填写完整的新密码')
+        return
+      }
+
+      if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+        ElMessage.error('两次密码输入不一致')
+        return
+      }
+
+      try {
+        const response = await axios.put('https://localhost:7071/api/user/changePassword', {
+          email: emailForgot.value, // 前面已验证的邮箱
+          newPassword: passwordForm.newPassword
+        })
+
+        if (response.status === 200) {
+          ElMessage.success('密码重置成功')
+          currentStep.value = 1
+          form.email = ''
+          form.verificationCode = ''
+          passwordForm.newPassword = ''
+          passwordForm.confirmPassword = ''
+          router.push('/')
+        }
+      } catch (error) {
+        console.error(error)
+        ElMessage.error(error.response?.data || '密码修改失败')
+      }
     }
 
     return {
@@ -183,73 +256,86 @@ export default {
       allowPasswordInput,
       sendVerificationCode,
       handleStep1Submit,
-      handleStep2Submit
+      handleStep2Submit,
+      goBackToLogin
     }
   }
 }
 </script>
 
 <style scoped>
-    .password-recovery-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    padding: 40px;
-    }
+.password-recovery-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 40px;
+}
 
-    .recovery-box {
-    background-color: white;
-    padding: 60px 100px;
-    border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-    width: 100%;
-    max-width: 900px;
-    }
+.recovery-box {
+  background-color: white;
+  padding: 60px 100px;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 900px;
+}
 
-    .title {
-    text-align: center;
-    margin-bottom: 40px;
-    color: #333;
-    font-size: 28px;
-    font-weight: 600;
-    }
+.title {
+  text-align: center;
+  margin-bottom: 40px;
+  color: #333;
+  font-size: 28px;
+  font-weight: 600;
+}
 
-    .verification-code-container {
-    display: flex;
-    gap: 15px;
-    }
+.verification-code-container {
+  display: flex;
+  gap: 15px;
+}
 
-    .send-code-btn {
-    width: 180px;
-    }
+.send-code-btn {
+  width: 180px;
+}
 
-    .submit-btn {
-    width: 100%;
-    margin-top: 20px;
-    }
+.submit-btn {
+  width: 100%;
+  margin-top: 20px;
+}
 
-    .el-form-item {
-    margin-bottom: 30px;
-    }
+.el-form-item {
+  margin-bottom: 30px;
+}
 
-    .el-form-item__label {
-    font-size: 18px;
-    padding-bottom: 10px !important;
-    }
+.el-form-item__label {
+  font-size: 18px;
+  padding-bottom: 10px !important;
+}
 
-    .enlarged-input {
-    font-size: 18px;
-    height: 50px;
-    }
+.enlarged-input {
+  font-size: 18px;
+  height: 50px;
+}
 
-    .enlarged-button {
-    font-size: 18px;
-    height: 50px;
-    padding: 0 20px;
-    }
+.enlarged-button {
+  font-size: 18px;
+  height: 50px;
+  padding: 0 20px;
+}
 
-    .el-input__inner {
-    height: 100%;
-    }
+.el-input__inner {
+  height: 100%;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.back-btn {
+  margin-left: 20px;
+  font-size: 16px;
+}
 </style>

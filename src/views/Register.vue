@@ -86,7 +86,7 @@
                 </el-form-item>
 
                 <div class="form-actions">
-                    <el-button type="primary" @click="submitRegister">注册</el-button>
+                    <el-button type="primary" @click="submitRegister" :disabled="!isFormComplete">注册</el-button>
                     <el-button type="text" @click="step = 1">上一步</el-button>
                 </div>
             </el-form>
@@ -99,6 +99,7 @@
     import { ElMessage } from 'element-plus'
     import { useRouter } from 'vue-router'
     import axios from 'axios'
+    import { computed } from 'vue'
  
     const uploadHeaders = ref({
         'Content-Type': 'multipart/form-data'
@@ -171,7 +172,7 @@
 
         try {
             await axios.post('https://localhost:7071/api/user/send-verification-code', {
-                email: emailForm.email
+                email: emailForm.email,
             })
             ElMessage.success('验证码已发送')
             codeSent.value = true
@@ -213,6 +214,18 @@
         }
     }
 
+    const isFormComplete = computed(() => {
+        return (
+            infoForm.username &&
+            infoForm.password &&
+            infoForm.confirmPassword &&
+            infoForm.gender &&
+            infoForm.birthday &&
+            infoForm.phone &&
+            infoForm.avatarUrl 
+    )
+    })
+
     const submitRegister = async () => {
         try {
             await infoFormRef.value.validate()
@@ -229,7 +242,7 @@
             console.log(registerData)
             await axios.post('https://localhost:7071/api/user/register', registerData)
             ElMessage.success('注册成功')
-            router.push('/account')
+            router.push('/')
         } catch (error) {
             console.error(error)
             ElMessage.error(error.response?.data || '注册失败')
@@ -264,7 +277,7 @@
 
 
     const goBackToLogin = () => {
-        router.push('/account')
+        router.push('/')
     }
 </script>
 
