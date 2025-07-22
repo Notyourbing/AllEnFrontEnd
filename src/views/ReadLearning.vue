@@ -846,47 +846,26 @@ const selectReading = async (reading: Article) => {
       }
     }
     
-    // 分页处理文章内容
+    // 处理文章内容（不再分页，显示为单页）
     const content = articleDetail.content || articleDetail.description || '';
-    const charsPerPage = 500; // 每页字符数
-    
-    // 按段落分割内容以优化阅读体验
     if (content) {
       try {
-        // 按段落分割内容
+        // 按段落分割并清理空段落
         const paragraphs = content.split('\n').filter(p => p.trim());
-        
-        let currentPage = '';
-        for (const paragraph of paragraphs) {
-          // 如果当前段落加上当前页面内容超过字符限制，创建新页面
-          if (currentPage.length + paragraph.length > charsPerPage && currentPage.length > 0) {
-            contentPages.value.push(`<div>${currentPage}</div>`);
-            currentPage = '';
-          }
-          
-          // 添加段落到当前页面
-          currentPage += `<p>${paragraph}</p>`;
-        }
-        
-        // 添加最后一页
-        if (currentPage) {
-          contentPages.value.push(`<div>${currentPage}</div>`);
-        }
+        // 将所有段落包装为单页内容
+        const singlePageContent = paragraphs.map(p => `<p>${p}</p>`).join('');
+        contentPages.value = [`<div>${singlePageContent}</div>`];
       } catch (e) {
-        console.error('内容分页处理失败:', e);
+        console.error('内容处理失败:', e);
         contentPages.value = [`<div><p>${content}</p></div>`];
       }
+    } else {
+      contentPages.value = [`<div><p>暂无内容</p></div>`];
     }
     
-    // 处理空内容情况
-    if (contentPages.value.length === 0) {
-      contentPages.value.push('<div><p>暂无内容</p></div>');
-    }
-    
-    // 重置阅读状态
-    totalPages.value = Math.max(1, contentPages.value.length);
+    // 设置为单页，移除翻页相关状态
+    totalPages.value = 1;
     currentPageInBook.value = 1;
-    
   } catch (error) {
     console.error('获取文章详情失败:', error);
     ElMessage.error('获取文章详情失败，请稍后重试');
