@@ -16,11 +16,7 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,                  // 忽略自签名 HTTPS 证书
         rewrite: (path) => path,        // 不重写路径
-        headers: {
-          'Content-Type': 'application/json; charset=UTF-8',
-          'Accept': 'application/json',
-          'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8'
-        },
+        // 移除 headers 配置，避免影响 multipart/form-data 上传
         configure: (proxy, _options) => {
           proxy.on('error', (err, _req, _res) => {
             console.log('proxy error', err);
