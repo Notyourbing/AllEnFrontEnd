@@ -1,9 +1,12 @@
 <template>
   <div class="admin-container">
     <div class="admin-header">
+      <div class="admin-title-box">
       <h1>系统管理控制台</h1>
       <div class="admin-user">
         <span>欢迎，{{ userName }} ({{ role }})</span>
+        </div>
+        
       </div>
     </div>
     
@@ -19,6 +22,7 @@
         <el-menu-item index="users">用户管理</el-menu-item>
       </el-menu>
       
+      <div class="admin-section">
       <div class="admin-main">
         <div v-if="currentView === 'dashboard'" class="dashboard-view">
           <h2>管理员控制台</h2>
@@ -50,19 +54,26 @@
           </el-button>
           
           <el-table :data="feedbackData" style="width: 100%" class="feedback-table">
-            <el-table-column prop="id" label="ID" width="80"></el-table-column>
-            <el-table-column prop="user" label="用户" width="150"></el-table-column>
-            <el-table-column prop="content" label="反馈内容"></el-table-column>
-            <el-table-column prop="date" label="提交时间" width="180"></el-table-column>
-            <el-table-column label="状态" width="120">
+            <el-table-column prop="id" label="ID" width="230"align="center"
+  header-align="center"></el-table-column>
+            <el-table-column prop="user" label="用户" width="100"align="center"
+  header-align="center"></el-table-column>
+            <el-table-column prop="content" label="反馈内容" width="200"align="center"
+  header-align="center"></el-table-column>
+            <el-table-column prop="date" label="提交时间" width="200"align="center"
+  header-align="center"></el-table-column>
+            <el-table-column label="状态" width="120"align="center"
+  header-align="center">
               <template #default="scope">
                 <el-tag :type="scope.row.status === '已处理' ? 'success' : 'warning'">
                   {{ scope.row.status }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="150">
+            <el-table-column label="操作" width="180"align="center"
+  header-align="center">
               <template #default="scope">
+                <div style="display: flex; flex-direction: column;gap: 12px;">
                 <el-button size="small" @click="handleViewFeedback(scope.row)">查看详情</el-button>
                 <el-button 
                   size="small" 
@@ -72,6 +83,7 @@
                 >
                   标记为已处理
                 </el-button>
+                </div>
               </template>
             </el-table-column>
           </el-table>
@@ -114,29 +126,36 @@
             style="width: 100%" 
             class="user-table"
           >
-            <el-table-column prop="id" label="ID" width="150"></el-table-column>
-            <el-table-column prop="userName" label="用户名" width="80"></el-table-column>
-            <el-table-column prop="email" label="邮箱"></el-table-column>
-            <el-table-column label="角色" width="120">
+            <el-table-column prop="id" label="ID" width="330"align="center"
+  header-align="center"></el-table-column>
+            <el-table-column prop="userName" label="用户名" width="80"align="center"
+  header-align="center"></el-table-column>
+            <el-table-column prop="email" label="邮箱" width="150"align="center"
+  header-align="center"></el-table-column>
+            <el-table-column label="角色" width="100"align="center"
+  header-align="center">
               <template #default="scope">
                 <el-tag :type="scope.row.category === 'admin' ? 'danger' : 'primary'">
                   {{ scope.row.category === 'admin' ? '管理员' : '普通用户' }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="dateOfBirth" label="生日" width="180">
+            <el-table-column prop="dateOfBirth" label="生日" width="120"align="center"
+  header-align="center">
               <template #default="scope">
                 {{ formatDate(scope.row.dateOfBirth) }}
               </template>
             </el-table-column>
-            <el-table-column label="状态" width="120">
+            <el-table-column label="状态" width="80"align="center"
+  header-align="center">
               <template #default="scope">
                 <el-tag :type="scope.row.active ? 'success' : 'danger'">
                   {{ scope.row.active ? '登录' : '未登录' }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="150">
+            <el-table-column label="操作" width="150"align="center"
+  header-align="center">
               <template #default="scope">
                 <el-button size="small" @click="handleEditUser(scope.row)">编辑</el-button>
                 <el-button 
@@ -209,6 +228,7 @@
         </div>
       </div>
     </div>
+    </div>
   </div>
 </template>
 
@@ -260,10 +280,10 @@ const handleMenuSelect = (view) => {
 }
 
 const feedbackData = ref([
-  { id: 1, user: '张三', content: '学习模块加载太慢了，希望能优化', date: '2023-10-15 14:30', status: '待处理' },
-  { id: 2, user: '李四', content: '单词发音功能有问题', date: '2023-10-16 09:15', status: '已处理' },
-  { id: 3, user: '王五', content: '建议增加更多练习题目', date: '2023-10-17 16:45', status: '待处理' },
-  { id: 4, user: '赵六', content: '账户登录有问题', date: '2023-10-18 11:20', status: '待处理' },
+  { id: 12316546465616645154684, user: '张三', content: '学习模块加载太慢了，希望能优化', date: '2023-10-15 14:30', status: '待处理' },
+  { id: 21565186456156161651516561618618, user: '李四', content: '单词发音功能有问题', date: '2023-10-16 09:15', status: '已处理' },
+  { id: 315615161686156116168446, user: '王五', content: '建议增加更多练习题目', date: '2023-10-17 16:45', status: '待处理' },
+  { id: 4597237537859785389597927529, user: '赵六', content: '账户登录有问题', date: '2023-10-18 11:20', status: '待处理' },
 ])
 
 const selectedFeedback = ref(null)
@@ -464,10 +484,14 @@ const handlePageUnload = () => {
 </script>
 
 <style scoped>
+
+
 .admin-container {
-  padding: 20px;
-  background-color: #f5f7fa;
-  min-height: 100vh;
+   background-color: #ffffff00;
+  border-radius: 12px;
+  padding: 30px;
+  width: 60%;
+  margin: 40px auto;
 }
 
 .admin-header {
@@ -478,6 +502,20 @@ const handlePageUnload = () => {
   border-bottom: 1px solid #ebeef5;
 }
 
+.admin-title-box {
+  background-color: white;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  width: 100%;  
+  margin: 0 auto;        
+  display: flex;
+  flex-direction: column; 
+  align-items: center;    
+  text-align: center;
+  box-sizing: border-box;
+}
+
 .admin-user {
   display: flex;
   align-items: center;
@@ -486,31 +524,42 @@ const handlePageUnload = () => {
 
 .admin-content {
   margin-top: 20px;
+  margin: 0 auto;
 }
 
 .admin-menu {
   margin-bottom: 20px;
 }
 
+.admin-section {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
 .admin-main {
   background: white;
-  padding: 20px;
-  border-radius: 4px;
+  padding: 30px;
+  border-radius: 12px;
   box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .dashboard-view h2 {
+  width: 100%;
   margin-bottom: 15px;
 }
 
 .action-buttons {
   display: flex;
+  flex-direction: column;
   gap: 20px;
   margin-top: 30px;
 }
 
 .action-card {
-  width: 300px;
+  width: 100%;
   cursor: pointer;
   transition: transform 0.3s;
 }
@@ -551,7 +600,7 @@ const handlePageUnload = () => {
   background-color: white;
   border: 1px solid #dcdfe6;
   border-radius: 4px;
-  margin: 10px 0 20px;
+  margin: 0px 0 20px;
   min-height: 100px;
 }
 
