@@ -1,238 +1,279 @@
 <template>
-    <div class="listen-learning">
-      <!-- 页面头部 -->
-      <header class="page-header">
-        <h1>听力训练</h1>
-        <p>按考试级别、年份或关键词筛选听力真题，点击卡片进入练习模式</p>
-        <div class="user-stats">
-          <el-tag type="success" size="large" effect="light">
-            <el-icon class="stats-icon"><Trophy /></el-icon>
-            您已完成 {{ completedPracticesCount }} 次听力练习
-          </el-tag>
-        </div>
-      </header>
-  
-      <!-- 列表视图 -->
-      <div v-if="!selectedPaper" class="list-view">
-        <!-- 筛选卡片 -->
-        <el-card class="filter-card" shadow="never">
-          <el-space wrap>
-            <el-select v-model="filters.level" placeholder="考试级别" clearable>
-              <el-option label="CET-4" value="CET-4" />
-              <el-option label="CET-6" value="CET-6" />
-            </el-select>
-            <el-select v-model="filters.year" placeholder="年份" clearable>
-              <el-option v-for="y in years" :key="y" :label="y.toString()" :value="y" />
-            </el-select>
-            <el-input
-              v-model="searchTerm"
-              placeholder="关键词搜索"
-              clearable
-              class="search-input"
-              @keyup.enter="searchPapers"
-            >
-              <template #prefix>
-                <el-icon><Search /></el-icon>
-              </template>
-            </el-input>
-            <el-button type="primary" @click="searchPapers" :loading="loading">
-              <el-icon class="el-icon--left"><Search /></el-icon>搜索
-            </el-button>
-          </el-space>
-        </el-card>
-  
-        <!-- 空状态或加载 -->
-        <el-empty v-if="papers.length===0 && !loading" description="暂无听力真题" />
-        <div v-if="loading" class="loading-container">
-          <el-skeleton rows="3" animated />
-          <el-skeleton rows="3" animated />
-        </div>
-  
-        <!-- 真题卡片列表 -->
-        <el-row v-if="papers.length>0" :gutter="20" class="list-grid">
-          <el-col v-for="paper in papers" :key="paper.id" :xs="24" :sm="12" :md="8" :lg="6">
-            <el-card class="list-item" shadow="hover" @click="selectPaper(paper)">
-              <div class="item-info">
-                <div class="item-title">{{ paper.level }} {{ paper.year }} {{ paper.session }}</div>
-                <div class="item-meta">共 {{ paper.sectionCount }} 部分</div>
-              </div>
-            </el-card>
-          </el-col>
-        </el-row>
-  
-        <!-- 分页 -->
-        <div v-if="papers.length>0" class="pagination-container">
-          <el-pagination
-            v-model:current-page="currentPage"
-            v-model:page-size="pageSize"
-            :page-sizes="[8,16,24]"
-            layout="total, sizes, prev, pager, next, jumper"
-            :total="totalPapers"
-            @size-change="handleSizeChange"
-            @current-change="handleCurrentChange"
-            background
-          />
-        </div>
+  <div class="listen-learning">
+    <!-- 页面头部 -->
+    <header class="page-header">
+      <h1>听力训练</h1>
+      <p>按考试级别、年份或关键词筛选听力真题，点击卡片进入练习模式</p>
+      <div class="user-stats">
+        <el-tag type="success" size="large" effect="light">
+          <el-icon class="stats-icon"><Trophy /></el-icon>
+          您已完成 {{ completedPracticesCount }} 次听力练习
+        </el-tag>
       </div>
-  
-      <!-- 练习视图 -->
-      <div v-else class="practice-view">
-        <el-card class="detail-card" shadow="hover">
-          <!-- 头部：返回+标题+进度 -->
-          <div class="detail-header">
-            <el-button plain @click="backToList">
-              <el-icon class="el-icon--left"><ArrowLeft /></el-icon>返回列表
-            </el-button>
-            <div class="center-title">{{ selectedPaper.level }} {{ selectedPaper.year }} {{ selectedPaper.session }} 听力</div>
-            <div class="right-info">
-              <span>第 {{ currentSectionIndex+1 }} / {{ sections.length }} 部分</span>
+    </header>
+
+    <!-- 列表视图 -->
+    <div v-if="!selectedPaper" class="list-view">
+      <!-- 筛选卡片 -->
+      <el-card class="filter-card" shadow="never">
+        <el-space wrap>
+          <el-select v-model="filters.level" placeholder="考试级别" clearable>
+            <el-option label="CET-4" value="CET-4" />
+            <el-option label="CET-6" value="CET-6" />
+          </el-select>
+          <el-select v-model="filters.year" placeholder="年份" clearable>
+            <el-option v-for="y in years" :key="y" :label="y.toString()" :value="y" />
+          </el-select>
+          <el-input
+            v-model="searchTerm"
+            placeholder="关键词搜索"
+            clearable
+            class="search-input"
+            @keyup.enter="searchPapers"
+          >
+            <template #prefix>
+              <el-icon><Search /></el-icon>
+            </template>
+          </el-input>
+          <el-button type="primary" @click="searchPapers" :loading="loading">
+            <el-icon class="el-icon--left"><Search /></el-icon>搜索
+          </el-button>
+        </el-space>
+      </el-card>
+
+      <!-- 空状态或加载 -->
+      <el-empty v-if="papers.length===0 && !loading" description="暂无听力真题" />
+      <div v-if="loading" class="loading-container">
+        <el-skeleton rows="3" animated />
+        <el-skeleton rows="3" animated />
+      </div>
+
+      <!-- 真题卡片列表 -->
+      <el-row v-if="papers.length>0" :gutter="20" class="list-grid">
+        <el-col v-for="paper in papers" :key="paper.id" :xs="24" :sm="12" :md="8" :lg="6">
+          <el-card class="list-item" shadow="hover" @click="selectPaper(paper)">
+            <div class="item-info">
+              <div class="item-title">{{ paper.level }} {{ paper.year }} {{ paper.session }}</div>
+              <div class="item-meta">共 {{ paper.sectionCount }} 部分</div>
             </div>
-          </div>
-  
-          <!-- 音频+题目 -->
-          <div class="detail-content">
-            <audio controls class="audio-player" :src="currentSection.audioUrl">
-              您的浏览器不支持 audio 元素。
-            </audio>
-            <div v-for="(q, qi) in currentSection.questions" :key="q.id" class="question-item">
-              <div class="question-stem"><span>{{ q.order }}.</span> {{ q.stem }}</div>
-              <el-radio-group v-model="answers[currentSectionIndex][qi]">
-                <el-radio v-for="opt in q.options" :key="opt.label" :label="opt.label">
-                  {{ opt.label }}) {{ opt.content }}
-                </el-radio>
-              </el-radio-group>
-            </div>
-          </div>
-  
-          <!-- 底部导航+提交 -->
-          <div class="detail-footer">
-            <el-button @click="prevSection" :disabled="currentSectionIndex===0">上一部分</el-button>
-            <el-button type="primary" @click="submitAnswers" v-if="!submitted">提交答案</el-button>
-            <div v-if="submitted" class="score-display">得分：{{ score }} / {{ totalQuestions }}</div>
-            <el-button @click="nextSection" :disabled="currentSectionIndex>=sections.length-1">下一部分</el-button>
-          </div>
-        </el-card>
+          </el-card>
+        </el-col>
+      </el-row>
+
+      <!-- 分页 -->
+      <div v-if="papers.length>0" class="pagination-container">
+        <el-pagination
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          :page-sizes="[8,16,24]"
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="totalPapers"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+          background
+        />
       </div>
     </div>
+
+    <!-- 练习视图 -->
+    <div v-else class="practice-view">
+      <el-card class="detail-card" shadow="hover">
+        <!-- 头部：返回+标题+进度 -->
+        <div class="detail-header">
+          <el-button plain @click="backToList">
+            <el-icon class="el-icon--left"><ArrowLeft /></el-icon>返回列表
+          </el-button>
+          <div class="center-title">{{ selectedPaper.level }} {{ selectedPaper.year }} {{ selectedPaper.session }} 听力</div>
+          <div class="right-info">
+            <span>第 {{ currentSectionIndex+1 }} / {{ sections.length }} 部分</span>
+          </div>
+        </div>
+
+        <!-- 音频+题目 -->
+        <div class="detail-content">
+          <!-- 统一使用试卷级别的 audioUrl -->
+          <audio controls class="audio-player" :src="selectedPaper.audioUrl">
+            您的浏览器不支持 audio 元素。
+          </audio>
+          <div v-for="(q, qi) in currentSection.questions" :key="q.id" class="question-item">
+            <div class="question-stem"><span>{{ q.order }}.</span> {{ q.stem }}</div>
+            <el-radio-group v-model="answers[currentSectionIndex][qi]">
+              <el-radio v-for="opt in q.options" :key="opt.label" :label="opt.label">
+                {{ opt.label }}) {{ opt.content }}
+              </el-radio>
+            </el-radio-group>
+          </div>
+        </div>
+
+        <!-- 底部导航+提交 -->
+        <div class="detail-footer">
+          <el-button @click="prevSection" :disabled="currentSectionIndex===0">上一部分</el-button>
+          <el-button type="primary" @click="submitAnswers" v-if="!submitted">提交答案</el-button>
+          <div v-if="submitted" class="score-display">得分：{{ score }} / {{ totalQuestions }}</div>
+          <el-button @click="nextSection" :disabled="currentSectionIndex>=sections.length-1">下一部分</el-button>
+        </div>
+      </el-card>
+    </div>
+  </div>
 </template>
-  
+
 <script setup lang="ts">
-  import { ref, reactive, onMounted, computed } from 'vue';
-  import { Search, ArrowLeft, Trophy } from '@element-plus/icons-vue';
-  
-  // 状态
-  const loading = ref(false);
-  const papers = ref<any[]>([]);
-  const totalPapers = ref(0);
-  const currentPage = ref(1);
-  const pageSize = ref(8);
-  const filters = reactive<{ level?: string; year?: number }>({});
-  const searchTerm = ref('');
-  const years = Array.from({ length: 5 }).map((_, i) => new Date().getFullYear() - i);
-  
-  const completedPracticesCount = ref(0);
-  
-  const selectedPaper = ref<any|null>(null);
-  const sections = ref<any[]>([]);
-  const currentSectionIndex = ref(0);
-  const answers = reactive<string[][]>([]);
-  const submitted = ref(false);
-  const score = ref(0);
-  
-  // 计算
-  const totalQuestions = computed(() => sections.value.reduce((sum, sec) => sum + sec.questions.length, 0));
-  const currentSection = computed(() => sections.value[currentSectionIndex.value] || {});
-  
-  // 方法：获取列表
-  async function searchPapers() {
-    loading.value = true;
-    try {
-      const params = new URLSearchParams();
-      params.set('page', currentPage.value.toString());
-      params.set('size', pageSize.value.toString());
-      if (filters.level) params.set('level', filters.level);
-      if (filters.year) params.set('year', filters.year.toString());
-      if (searchTerm.value) params.set('q', searchTerm.value);
-      const res = await fetch(`/api/listening-papers?${params.toString()}`);
-      const data = await res.json();
-      papers.value = data.items;
-      totalPapers.value = data.total;
-      // 已完成次数
-      const cnt = await fetch('/api/listening-practice/completed/count').then(r => r.json());
-      completedPracticesCount.value = cnt.count;
-    } catch (e) {
-      console.error(e);
-    } finally {
-      loading.value = false;
-    }
+import { ref, reactive, onMounted, computed } from 'vue';
+import { Search, ArrowLeft, Trophy } from '@element-plus/icons-vue';
+
+// —— 定义几个接口，避免 any —— 
+interface Paper {
+  id: number;
+  level: string;
+  year: number;
+  session: string;
+  audioUrl: string;
+  sectionCount: number;
+}
+interface Option {
+  label: string;
+  content: string;
+}
+interface Question {
+  id: number;
+  order: number;
+  stem: string;
+  correctOption: string;
+  options: Option[];
+}
+interface Section {
+  id: number;
+  order: number;
+  questions: Question[];
+}
+
+// —— 状态 —— 
+const loading = ref(false);
+const papers = ref<Paper[]>([]);
+const totalPapers = ref(0);
+const currentPage = ref(1);
+const pageSize = ref(8);
+const filters = reactive<{ level?: string; year?: number }>({});
+const searchTerm = ref('');
+const years = Array.from({ length: 5 }).map((_, i) => new Date().getFullYear() - i);
+
+const completedPracticesCount = ref(0);
+
+const selectedPaper = ref<Paper | null>(null);
+const sections = ref<Section[]>([]);
+const currentSectionIndex = ref(0);
+const answers = reactive<string[][]>([]);
+const submitted = ref(false);
+const score = ref(0);
+
+// —— 计算属性 —— 
+const totalQuestions = computed(() =>
+  sections.value.reduce((sum, sec) => sum + sec.questions.length, 0)
+);
+const currentSection = computed<Section>(() =>
+  sections.value[currentSectionIndex.value] || { id: 0, order: 0, questions: [] }
+);
+
+// —— 方法 —— 
+async function searchPapers(): Promise<void> {
+  loading.value = true;
+  try {
+    const params = new URLSearchParams();
+    params.set('page', currentPage.value.toString());
+    params.set('size', pageSize.value.toString());
+    if (filters.level) params.set('level', filters.level);
+    if (filters.year !== undefined) params.set('year', filters.year.toString());
+    if (searchTerm.value) params.set('q', searchTerm.value);
+
+    const res = await fetch(`/api/listening-papers?${params.toString()}`);
+    const data = await res.json();
+    papers.value = data.items as Paper[];
+    totalPapers.value = data.total;
+
+    const cntRes = await fetch('/api/listening-practice/completed/count');
+    const cntData = await cntRes.json();
+    completedPracticesCount.value = cntData.count;
+  } finally {
+    loading.value = false;
   }
-  
-  function handleSizeChange(size: number) {
-    pageSize.value = size;
-    searchPapers();
+}
+
+function handleSizeChange(newSize: number) {
+  pageSize.value = newSize;
+  searchPapers();
+}
+function handleCurrentChange(newPage: number) {
+  currentPage.value = newPage;
+  searchPapers();
+}
+
+async function selectPaper(paper: Paper): Promise<void> {
+  selectedPaper.value = paper;
+  loading.value = true;
+  try {
+    const res = await fetch(`/api/listening-papers/${paper.id}/sections`);
+    const data = await res.json();
+    sections.value = data.sections as Section[];
+    // 初始化答案数组
+    answers.splice(0, answers.length);
+    sections.value.forEach(sec => answers.push(Array(sec.questions.length).fill('')));
+  } finally {
+    loading.value = false;
+    currentSectionIndex.value = 0;
   }
-  function handleCurrentChange(page: number) {
-    currentPage.value = page;
-    searchPapers();
-  }
-  
-  // 选择练习
-  async function selectPaper(paper: any) {
-    selectedPaper.value = paper;
-    loading.value = true;
-    try {
-      const res = await fetch(`/api/listening-papers/${paper.id}/sections`);
-      const data = await res.json();
-      sections.value = data.sections;
-      answers.splice(0, answers.length);
-      sections.value.forEach(sec => answers.push(Array(sec.questions.length).fill('')));
-    } catch (e) {
-      console.error(e);
-    } finally {
-      loading.value = false;
-    }
-  }
-  
-  function backToList() {
-    selectedPaper.value = null;
-    submitted.value = false;
-    score.value = 0;
-  }
-  
-  function prevSection() {
-    if (currentSectionIndex.value > 0) currentSectionIndex.value--;
-  }
-  function nextSection() {
-    if (currentSectionIndex.value < sections.value.length - 1) currentSectionIndex.value++;
-  }
-  
-  function submitAnswers() {
-    let cnt = 0;
-    sections.value.forEach((sec, si) => sec.questions.forEach((q, qi) => {
+}
+
+function backToList() {
+  selectedPaper.value = null;
+  submitted.value = false;
+  score.value = 0;
+  currentSectionIndex.value = 0;
+}
+
+function prevSection() {
+  if (currentSectionIndex.value > 0) currentSectionIndex.value--;
+}
+function nextSection() {
+  if (currentSectionIndex.value < sections.value.length - 1)
+    currentSectionIndex.value++;
+}
+
+function submitAnswers() {
+  let cnt = 0;
+  sections.value.forEach((sec, si) =>
+    sec.questions.forEach((q, qi) => {
       if (answers[si][qi] === q.correctOption) cnt++;
-    }));
-    score.value = cnt;
-    submitted.value = true;
-  }
-  
-  onMounted(() => {
-    // 假数据，方便调试
-    papers.value = [
-        { id: 1, level: 'CET-4', year: 2025, session: '上半年', sectionCount: 4 },
-        { id: 2, level: 'CET-6', year: 2024, session: '下半年', sectionCount: 3 },
-        // ……
-    ];
-    totalPapers.value = papers.value.length;
-    // 真实场景请调用 searchPapers()
-    searchPapers();
-  });
+    })
+  );
+  score.value = cnt;
+  submitted.value = true;
+}
+
+onMounted(async () => {
+  // 预设筛选：CET-4 / 2019 / session = "12"
+  // filters.level    = 'CET-4'
+  // filters.year     = 2019
+  // searchTerm.value = '12'
+
+  // 真正去拉列表
+  await searchPapers()
+
+  // // 如果拿到一条，就直接选中，audioUrl 才会有值
+  // if (papers.value.length > 0) {
+  //   await selectPaper(papers.value[0])
+  // }
+})
+
 </script>
+
+
   
 <style scoped>
   .listen-learning {
     width: 80%;
+    height: 100%;
     margin: 0;
-    padding: 20px;
+    padding: 0;
   }
   .page-header {
     text-align: center;

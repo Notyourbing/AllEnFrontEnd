@@ -34,6 +34,12 @@ export default defineConfig({
         target: 'https://localhost:7071',
         changeOrigin: true,
         secure: false,
+      },
+      // 代理所有 /audio 请求到后端
+      '/audio': {
+        target: 'https://localhost:7071',
+        changeOrigin: true,
+        secure: false,
       }
     }
   }
