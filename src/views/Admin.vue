@@ -70,22 +70,29 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="180"align="center"
-  header-align="center">
-              <template #default="scope">
-                <div style="display: flex; flex-direction: column;gap: 12px;">
-                <el-button size="small" @click="handleViewFeedback(scope.row)">查看详情</el-button>
-                <el-button 
-                  size="small" 
-                  type="primary" 
-                  @click="handleResolveFeedback(scope.row)"
-                  v-if="scope.row.status === '待处理'"
-                >
-                  标记为已处理
-                </el-button>
-                </div>
-              </template>
-            </el-table-column>
+            <el-table-column label="操作" width="200" align="center" header-align="center">
+  <template #default="scope">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+      <el-button 
+        size="small" 
+        style="width: 120px; text-align: center;margin: 0;" 
+        @click="handleViewFeedback(scope.row)"
+      >
+        查看详情
+      </el-button>
+      <el-button 
+        v-if="scope.row.status === '待处理'" 
+        size="small" 
+        type="primary" 
+        style="width: 120px; text-align: center;margin: 0;" 
+        @click="handleResolveFeedback(scope.row)"
+      >
+        标记为已处理
+      </el-button>
+    </div>
+  </template>
+</el-table-column>
+
           </el-table>
           
           <div class="feedback-detail" v-if="selectedFeedback">
@@ -529,6 +536,7 @@ const handlePageUnload = () => {
 
 .admin-menu {
   margin-bottom: 20px;
+   border-radius: 12px;
 }
 
 .admin-section {
@@ -564,6 +572,14 @@ const handlePageUnload = () => {
   transition: transform 0.3s;
 }
 
+.action-card:nth-child(1) {
+  background-color: #fffbfe; 
+}
+
+.action-card:nth-child(2) {
+  background-color: #fff6fc; 
+}
+
 .action-card:hover {
   transform: translateY(-5px);
 }
@@ -580,6 +596,7 @@ const handlePageUnload = () => {
 }
 
 .feedback-view, .users-view {
+  background-color: #f5def4!important;
   position: relative;
 }
 
