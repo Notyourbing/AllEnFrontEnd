@@ -596,7 +596,6 @@ const handlePageUnload = () => {
 }
 
 .feedback-view, .users-view {
-  background-color: #f5def4!important;
   position: relative;
 }
 
