@@ -5,6 +5,7 @@ import ReadLearning from '../views/ReadLearning.vue';
 import OralPractice from '../views/OralPractice.vue';
 import Login from '../views/Login.vue';
 import Admin from '../views/Admin.vue'
+import Paying from '@/views/Paying.vue';
 import Register from '../views/Register.vue'
 import UserCenter from '../views/UserCenter.vue'
 import EditDocument from '../views/EditDocument.vue'
@@ -66,6 +67,11 @@ const routes: Array<RouteRecordRaw> = [
     path: '/forgetpassword',
     name: 'ForgetPassword',
     component: ForgetPassword
+  },
+  {
+    path: '/paying',
+    name: 'Paying',
+    component: Paying
   }
 ]
 

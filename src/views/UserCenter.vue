@@ -12,7 +12,7 @@
                             <h2>{{ user.username }}</h2>
                         </div>
                         <p class="level-badge"><strong>等级：</strong>Lv.{{ user.level }}</p>
-                        <el-button type="primary" class="coins-button" plain>
+                        <el-button type="primary" class="coins-button" plain @click="goToPayingPage">
                             <strong>虚拟币：</strong>{{ user.coins }} 💰
                         </el-button>
                     </div>
@@ -60,6 +60,7 @@
 
     import { ref, onMounted, watch } from 'vue'
     import { useRoute, useRouter } from 'vue-router' // 引入 router
+    import { getCoinBalance } from '@/api'; // 引入API
 
     const editing = ref(false)
     const route = useRoute()
@@ -74,7 +75,7 @@
         PhoneNumber: '',
         Category: '',
         level: 8,
-        coins: 1500,
+        coins: 0, // 先设为0，后面异步获取
         avatarUrl: ''
     })
 
@@ -88,7 +89,7 @@
         { id: 6, title: '学习记录', content: '这是今天的学习成果！。' },
     ])
 
-    onMounted(() => {
+    onMounted(async () => {
         
         let data = localStorage.getItem('user')
         if (!data || !data.userName) {
@@ -118,11 +119,16 @@
                 PhoneNumber: data.PhoneNumber || '',
                 Category: data.Category || '',
                 level: parseInt(data.level || 0),
-                coins: parseInt(data.coins || 0),
+                coins: 0, // 先设为0，后面异步获取
                 avatarUrl: data.avatarUrl || ''
             }
-            console.log('存在data')
-            console.log(user.value.username)
+            // 新增：获取虚拟币余额
+            try {
+                const res = await getCoinBalance(user.value.Id);
+                user.value.coins = res.data.coin;
+            } catch (e) {
+                user.value.coins = 0;
+            }
             if(user.value.username===undefined)
             router.push('/')
         }
@@ -172,6 +178,11 @@
 
         // 跳转到登录页
         router.push('/')
+    }
+
+    // 新增：点击虚拟币按钮跳转
+    function goToPayingPage() {
+        router.push('/paying');
     }
 
 </script>

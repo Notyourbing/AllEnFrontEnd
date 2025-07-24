@@ -35,5 +35,14 @@ export {
     type ArticleResponse,
     type SubmitAnswersRequest
 };
+
+export function getCoinBalance(userId: string) {
+    return apiClient.get('/paying/coin-balance', { params: { userId } });
+}
+
+export function dailySignIn(userId: string) {
+    return apiClient.post('/paying/daily-signin', { userId });
+}
+
 export default apiClient;
 
