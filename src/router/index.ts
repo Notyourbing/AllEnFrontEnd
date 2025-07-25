@@ -10,6 +10,7 @@ import Register from '../views/Register.vue'
 import UserCenter from '../views/UserCenter.vue'
 import EditDocument from '../views/EditDocument.vue'
 import ForgetPassword from '../views/ForgetPassword.vue'
+import LearningResources from '../views/LearningResources.vue';
 import ListeningPractice from '../views/ListeningPractice.vue';
 
 const routes: Array<RouteRecordRaw> = [
@@ -72,7 +73,13 @@ const routes: Array<RouteRecordRaw> = [
     path: '/paying',
     name: 'Paying',
     component: Paying
-  }
+   },
+   {
+        path: '/learningresources',
+        name: 'LearningResources',
+        component: LearningResources
+   }
+
 ]
 
 const router = createRouter({
