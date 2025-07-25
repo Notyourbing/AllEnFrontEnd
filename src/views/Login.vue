@@ -48,7 +48,7 @@
     import { ref, reactive } from 'vue'
     import { ElMessage } from 'element-plus'
     import { useRouter } from 'vue-router'
-
+    import api from '../utils/axios'
     const router = useRouter()
 
     const loginForm = reactive({
@@ -78,13 +78,17 @@
             if (valid) {
                 loading.value = true
                 try {
-                    const response = await axios.post('/api/user/login', {
+                    // 1) 一次调用：后端应返回 { token, userName, id, ... }
+                    const response = await api.post('/api/user/login', {
                         email: loginForm.email,
                         password: loginForm.password
                     })
                     const data = response.data
+                    
+                    // 2) 存 JWT
+                    localStorage.setItem('jwtToken', data.token)
 
-                    // 生成用户对象
+                    // 3) 保存用户信息
                     const userData = {
                         userName: data.userName,
                         Id: data.id,
@@ -106,6 +110,8 @@
                     localStorage.setItem('username', data.userName)
 
                     ElMessage.success(data.message || '登录成功')
+                    
+
 
                     if (data.category === 'admin') {
                         router.push('/admin')

@@ -98,7 +98,17 @@
           <div v-for="(q, qi) in currentSection.questions" :key="q.id" class="question-item">
             <div class="question-stem"><span>{{ q.order }}.</span> {{ q.stem }}</div>
             <el-radio-group v-model="answers[currentSectionIndex][qi]">
-              <el-radio v-for="opt in q.options" :key="opt.label" :label="opt.label">
+              <el-radio
+                v-for="opt in q.options"
+                :key="opt.label"
+                :value="opt.label"
+                :class="{
+                  'correct-answer': submitted && opt.label === q.correctOption,
+                  'wrong-answer': submitted
+                    && answers[currentSectionIndex][qi] === opt.label
+                    && opt.label !== q.correctOption
+                }"
+              >
                 {{ opt.label }}) {{ opt.content }}
               </el-radio>
             </el-radio-group>
@@ -120,7 +130,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue';
 import { Search, ArrowLeft, Trophy } from '@element-plus/icons-vue';
-
+import api from '../utils/axios'
 // —— 定义几个接口，避免 any —— 
 interface Paper {
   id: number;
@@ -170,6 +180,7 @@ const score = ref(0);
 const totalQuestions = computed(() =>
   sections.value.reduce((sum, sec) => sum + sec.questions.length, 0)
 );
+
 const currentSection = computed<Section>(() =>
   sections.value[currentSectionIndex.value] || { id: 0, order: 0, questions: [] }
 );
@@ -185,14 +196,12 @@ async function searchPapers(): Promise<void> {
     if (filters.year !== undefined) params.set('year', filters.year.toString());
     if (searchTerm.value) params.set('q', searchTerm.value);
 
-    const res = await fetch(`/api/listening-papers?${params.toString()}`);
-    const data = await res.json();
-    papers.value = data.items as Paper[];
-    totalPapers.value = data.total;
+    const res = await api.get('/api/listening-papers?' + params.toString())
+    papers.value = res.data.items
+    totalPapers.value = res.data.total
 
-    const cntRes = await fetch('/api/listening-practice/completed/count');
-    const cntData = await cntRes.json();
-    completedPracticesCount.value = cntData.count;
+    const cntRes = await api.get('/api/listening-practice/completed/count')
+    completedPracticesCount.value = cntRes.data.count
   } finally {
     loading.value = false;
   }
@@ -202,6 +211,7 @@ function handleSizeChange(newSize: number) {
   pageSize.value = newSize;
   searchPapers();
 }
+
 function handleCurrentChange(newPage: number) {
   currentPage.value = newPage;
   searchPapers();
@@ -233,12 +243,14 @@ function backToList() {
 function prevSection() {
   if (currentSectionIndex.value > 0) currentSectionIndex.value--;
 }
+
 function nextSection() {
   if (currentSectionIndex.value < sections.value.length - 1)
     currentSectionIndex.value++;
 }
 
-function submitAnswers() {
+async function submitAnswers(): Promise<void> {
+  // 1) 本地算分
   let cnt = 0;
   sections.value.forEach((sec, si) =>
     sec.questions.forEach((q, qi) => {
@@ -246,22 +258,28 @@ function submitAnswers() {
     })
   );
   score.value = cnt;
+
+
   submitted.value = true;
+
+  // 2) 提交给后端
+  await api.post('/api/listening-practice/submit', {
+    paperId: selectedPaper.value!.id,
+    answers: sections.value.flatMap((sec, si) =>
+      sec.questions.map((q, qi) => ({
+        questionId: q.id,
+        response: answers[si][qi],
+      }))
+    ),
+  });
+
+  // 3) 再次拉取最新完成次数
+  const cntRes = await api.get('/api/listening-practice/completed/count');
+  completedPracticesCount.value = cntRes.data.count;
 }
 
 onMounted(async () => {
-  // 预设筛选：CET-4 / 2019 / session = "12"
-  // filters.level    = 'CET-4'
-  // filters.year     = 2019
-  // searchTerm.value = '12'
-
-  // 真正去拉列表
   await searchPapers()
-
-  // // 如果拿到一条，就直接选中，audioUrl 才会有值
-  // if (papers.value.length > 0) {
-  //   await selectPaper(papers.value[0])
-  // }
 })
 
 </script>
@@ -356,11 +374,22 @@ onMounted(async () => {
   }
   .question-item {
     margin-bottom: 20px;
+    text-align: left;
   }
   .question-stem {
     font-size: 16px;
     margin-bottom: 8px;
   }
+  .question-item .el-radio-group {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 20px;
+  }
+
+  .question-item .el-radio-group .el-radio__label {
+    text-align: left;
+  }
+
   .detail-footer {
     display: flex;
     justify-content: space-between;
@@ -370,6 +399,17 @@ onMounted(async () => {
   }
   .score-display {
     color: #67C23A;
+    font-weight: bold;
+  }
+  /* 提交后正确答案变绿 */
+  ::v-deep(.correct-answer) .el-radio__label {
+    color: #67C23A;
+    font-weight: bold;
+  }
+
+  /* 提交后用户选错的答案变红 */
+  ::v-deep(.wrong-answer .el-radio__input.is-checked + .el-radio__label) {
+    color: #F56C6C !important;
     font-weight: bold;
   }
 </style>
