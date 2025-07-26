@@ -12,6 +12,7 @@ import EditDocument from '../views/EditDocument.vue'
 import ForgetPassword from '../views/ForgetPassword.vue'
 import LearningResources from '../views/LearningResources.vue';
 import ListeningPractice from '../views/ListeningPractice.vue';
+import Leaderboard from '../views/Leaderboard.vue';
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -78,6 +79,11 @@ const routes: Array<RouteRecordRaw> = [
         path: '/learningresources',
         name: 'LearningResources',
         component: LearningResources
+   },
+   {
+        path: '/leaderboard',
+        name: 'Leaderboard',
+        component: Leaderboard
    }
 
 ]
