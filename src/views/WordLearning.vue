@@ -780,6 +780,14 @@ export default defineComponent({
     
     // 初始化
     onMounted(() => {
+      const userData = localStorage.getItem('user');
+      if (userData) {
+        const parsedData = JSON.parse(userData);
+        userId.value = parsedData.Id || '114514'; // 默认id
+      } else {
+        // 如果未登录，跳转到登录页
+        //router.push('/login');
+      }
       loadWords();
       fetchLearningStats();
     });
