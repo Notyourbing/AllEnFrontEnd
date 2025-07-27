@@ -13,6 +13,7 @@
             <el-menu-item index="/oral_practice">Oral</el-menu-item>
             <el-menu-item index="/listening_practice">Listening</el-menu-item>
             <el-menu-item index="/learningresources">Resources</el-menu-item>
+            <el-menu-item index="/leaderboard">Leaderboard</el-menu-item>
             <el-menu-item index="/user_center">UserCenter</el-menu-item>
         </el-menu>
 
@@ -28,9 +29,13 @@
     import { useRoute, useRouter } from 'vue-router'
     import axios from 'axios'
     import { ElMessage } from 'element-plus'
+    import { Trophy } from '@element-plus/icons-vue'
 
     export default defineComponent({
         name: 'NavBar',
+        components: {
+            Trophy
+        },
         setup() {
             const router = useRouter();
             const route = useRoute();
