@@ -1,63 +1,67 @@
 import axios from 'axios'
 
 /**
- * 根据图片中的API路径实现
- * @param {number} id 
- * @returns {Promise<StudyPlanDetail>}
+ * 严格匹配图片中的API规范
+ * @param {number} id - 学习计划ID
+ * @returns {Promise<{
+ *   success: boolean,
+ *   message: string,
+ *   data: {
+ *     id: number,
+ *     title: string,
+ *     userId: string,
+ *     planDate: string,
+ *     duration: number,
+ *     isPublic: number,
+ *     planType: string,
+ *     status: string,
+ *     wordCount: number,
+ *     wordIds: string,
+ *     articleCount: number,
+ *     oralTime: number
+ *   }
+ * }>}
  */
 export const getStudyPlanById = async (id) => {
   try {
-    const response = await axios.get(`/api/StudyPlan/get-by-id/${id}`)
+    const response = await axios.get(`/api/StudyPlan/get-by-id/${id}`, {
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json'
+      },
+      timeout: 5000
+    })
+
+    // 严格验证响应数据结构
+    if (!response.data || typeof response.data !== 'object') {
+      throw new Error('Invalid response structure')
+    }
+
+    if (!response.data.success) {
+      throw new Error(response.data.message || 'Request failed')
+    }
+
+    if (!response.data.data || typeof response.data.data !== 'object') {
+      throw new Error('Missing plan data')
+    }
+
     return response.data
+
   } catch (error) {
-    console.error(`获取学习计划(ID:${id})详情失败:`, error)
+    console.error(`[API] 获取学习计划失败 ID:${id}`, {
+      error: error.message,
+      status: error.response?.status,
+      config: error.config
+    })
     throw error
   }
 }
 
-/**
- * 获取学习计划列表
- * @param {StudyPlanParams} params 
- * @returns {Promise<StudyPlanResponse>}
- */
-export const getStudyPlans = async (params = {}) => {
+export const getRandomStudyPlans = async (limit = 3) => {
   try {
-    const url = new URL('/api/StudyPlan', window.location.origin)
-    
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) {
-        url.searchParams.append(key, value.toString())
-      }
-    })
-    
-    const response = await axios.get(url.toString())
+    const response = await axios.get(`https://localhost:7071/api/StudyPlan/random?limit=${limit}`)
     return response.data
   } catch (error) {
-    console.error('学习计划列表API请求错误:', error)
-    return {
-      items: [],
-      totalItems: 0,
-      totalPages: 0,
-      currentPage: 1,
-      pageSize: 8,
-      hasPreviousPage: false,
-      hasNextPage: false
-    }
-  }
-}
-
-/**
- * 获取随机推荐的学习计划
- * @param {number} [count=3]
- * @returns {Promise<StudyPlan[]>}
- */
-export const getRandomStudyPlans = async (count = 3) => {
-  try {
-    const response = await getStudyPlans({ pageSize: 1000 })
-    const shuffled = [...response.items].sort(() => 0.5 - Math.random())
-    return shuffled.slice(0, count)
-  } catch (error) {
-    console.error('获取随机推荐学习计划失败:', error)
-    return []
+    throw error
   }
 }

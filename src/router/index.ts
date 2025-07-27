@@ -12,9 +12,15 @@ import EditDocument from '../views/EditDocument.vue'
 import ForgetPassword from '../views/ForgetPassword.vue'
 import LearningResources from '../views/LearningResources.vue';
 import ListeningPractice from '../views/ListeningPractice.vue';
-import StudyPlanSearch from '@/views/StudyPlanSearch.vue'
+import StudyPlanSearch from '../views/StudyPlanSearch.vue'
+import CustomStudyPlan from '../views/CustomStudyPlan.vue'  // 新增：自定义学习计划页面
 
 const routes: Array<RouteRecordRaw> = [
+  {
+    path: '/',
+    name: 'Login',
+    component: Login
+  },
   {
     path: '/home',
     name: 'Home',
@@ -39,11 +45,6 @@ const routes: Array<RouteRecordRaw> = [
     path: '/listening_practice',
     name: 'ListeningPractice',
     component: ListeningPractice
-  },
-  {
-    path: '/',
-    name: 'Account',
-    component: Login
   },
   {
     path: '/admin',
@@ -74,23 +75,44 @@ const routes: Array<RouteRecordRaw> = [
     path: '/paying',
     name: 'Paying',
     component: Paying
-   },
-   {
-        path: '/learningresources',
-        name: 'LearningResources',
-        component: LearningResources
-   },
+  },
+  {
+    path: '/learningresources',
+    name: 'LearningResources',
+    component: LearningResources
+  },
+  // 保持你原有的学习计划搜索页面
   {
     path: '/study-plans',
     name: 'StudyPlanSearch',
     component: StudyPlanSearch,
-    meta: { title: '学习计划' }
+    meta: { title: '学习计划查询' }
+  },
+  // 新增：自定义学习计划页面
+  {
+    path: '/study-plan/custom',
+    name: 'CustomStudyPlan',
+    component: CustomStudyPlan,
+    meta: {
+      title: '自定义学习计划'
+    }
   }
 ]
 
 const router = createRouter({
   history: createWebHistory(),
   routes
+})
+
+// 路由守卫 - 设置页面标题
+router.beforeEach((to, from, next) => {
+  console.log('路由跳转:', from.path, '->', to.path)
+  
+  if (to.meta?.title) {
+    document.title = to.meta.title
+  }
+  
+  next()
 })
 
 export default router

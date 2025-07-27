@@ -1,450 +1,429 @@
 <template>
-  <div class="study-plan-search-container">
-    <h1>学习计划搜索</h1>
+  <div class="study-plan-search">
+    <!-- 页面标题 -->
+    <h2 class="page-title">学习计划查询</h2>
     
-    <template v-if="!showDetail">
-      <div class="search-controls">
-        <input
-          type="text"
-          v-model="searchParams.searchTerm"
-          placeholder="输入关键词搜索学习计划"
-        />
-        
-        <select v-model="searchParams.difficulty">
-          <option value="">所有难度</option>
-          <option value="1">初级</option>
-          <option value="2">中级</option>
-          <option value="3">高级</option>
-        </select>
-        
-        <select v-model="searchParams.category">
-          <option value="">所有分类</option>
-          <option value="编程">编程</option>
-          <option value="语言学习">语言学习</option>
-          <option value="职业技能">职业技能</option>
-          <option value="考试准备">考试准备</option>
-        </select>
-        
-        <button @click="handleSearch" :disabled="loading">
-          {{ loading ? '搜索中...' : '搜索' }}
-        </button>
-      </div>
-      
-      <div v-if="error" class="error-message">{{ error }}</div>
-      
-      <div class="recommended-plans">
-        <h2>推荐学习计划</h2>
-        <div class="plan-grid">
-          <div 
-            v-for="plan in recommendedPlans" 
-            :key="plan.id" 
-            class="plan-card"
-            @click="handleViewDetail(plan.id)"
-          >
-            <img 
-              v-if="plan.coverImage" 
-              :src="plan.coverImage" 
-              :alt="plan.title" 
-              class="plan-cover" 
-            />
-            <h3>{{ plan.title }}</h3>
-            <p>{{ plan.description }}</p>
-            <div class="plan-meta">
-              <span :class="`difficulty difficulty-${plan.difficulty}`">
-                {{ plan.difficultyLevel }}
-              </span>
-              <span class="category">{{ plan.category }}</span>
-              <span class="duration">{{ plan.duration }}天</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      
-      <div v-if="studyPlans.length > 0" class="search-results">
-        <h2>搜索结果</h2>
-        <div class="plan-grid">
-          <div 
-            v-for="plan in studyPlans" 
-            :key="plan.id" 
-            class="plan-card"
-            @click="handleViewDetail(plan.id)"
-          >
-            <img 
-              v-if="plan.coverImage" 
-              :src="plan.coverImage" 
-              :alt="plan.title" 
-              class="plan-cover" 
-            />
-            <h3>{{ plan.title }}</h3>
-            <p>{{ plan.description }}</p>
-            <div class="plan-meta">
-              <span :class="`difficulty difficulty-${plan.difficulty}`">
-                {{ plan.difficultyLevel }}
-              </span>
-              <span class="category">{{ plan.category }}</span>
-              <span class="duration">{{ plan.duration }}天</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </template>
-    
-    <div v-else class="plan-detail">
-      <button @click="handleBackToList" class="back-button">
-        &larr; 返回列表
-      </button>
-      
-      <template v-if="selectedPlan">
-        <h2>{{ selectedPlan.title }}</h2>
-        
-        <div class="detail-header">
-          <img 
-            v-if="selectedPlan.coverImage" 
-            :src="selectedPlan.coverImage" 
-            :alt="selectedPlan.title" 
-            class="detail-cover" 
+    <!-- 搜索表单和自定义计划按钮 -->
+    <div class="search-form">
+      <el-form :inline="true">
+        <el-form-item label="计划ID">
+          <el-input
+            v-model.number="searchId"
+            placeholder="请输入计划ID"
+            clearable
+            @clear="resetSearch"
           />
-          
-          <div class="detail-meta">
-            <span :class="`difficulty difficulty-${selectedPlan.difficulty}`">
-              {{ selectedPlan.difficultyLevel }}
-            </span>
-            <span class="category">{{ selectedPlan.category }}</span>
-            <span class="duration">{{ selectedPlan.duration }}天学习计划</span>
-          </div>
-        </div>
-        
-        <div class="plan-content" v-html="selectedPlan.content"></div>
-        
-        <div v-if="selectedPlan.objectives?.length" class="plan-objectives">
-          <h3>学习目标</h3>
-          <ul>
-            <li v-for="(obj, index) in selectedPlan.objectives" :key="index">
-              {{ obj }}
-            </li>
-          </ul>
-        </div>
-        
-        <div v-if="selectedPlan.resources?.length" class="plan-resources">
-          <h3>学习资源</h3>
-          <ul>
-            <li v-for="(res, index) in selectedPlan.resources" :key="index">
-              <a :href="res.url" target="_blank" rel="noopener noreferrer">
-                {{ res.title }} ({{ res.type }})
-              </a>
-            </li>
-          </ul>
-        </div>
-      </template>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            :disabled="!searchId"
+            @click="handleSearch"
+            :loading="loading"
+          >
+            查询
+          </el-button>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="success"
+            @click="handleCreateCustomPlan"
+            :icon="Plus"
+          >
+            自定义学习计划
+          </el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <!-- 加载状态 -->
+    <div v-if="loading" class="loading-state">
+      <el-icon class="loading-icon"><Loading /></el-icon>
+      正在查询中...
+    </div>
+
+    <!-- 错误提示 -->
+    <div v-if="errorMessage" class="error-message">
+      <el-alert :title="errorMessage" type="error" show-icon />
+    </div>
+
+    <!-- 计划详情展示 -->
+    <div v-if="currentPlan" class="plan-detail">
+      <h3 class="plan-title">{{ currentPlan.title }}</h3>
+      
+      <div class="plan-meta">
+        <el-descriptions :column="2" border>
+          <el-descriptions-item label="计划ID">{{ currentPlan.id }}</el-descriptions-item>
+          <el-descriptions-item label="用户ID">{{ currentPlan.userId }}</el-descriptions-item>
+          <el-descriptions-item label="计划日期">{{ formatDate(currentPlan.planDate) }}</el-descriptions-item>
+          <el-descriptions-item label="持续时间">{{ currentPlan.duration }}天</el-descriptions-item>
+          <el-descriptions-item label="计划类型">
+            <el-tag :type="getPlanTypeTag(currentPlan.planType)">
+              {{ currentPlan.planType }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="状态">
+            <el-tag :type="getStatusTag(currentPlan.status)">
+              {{ currentPlan.status }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="单词数量">{{ currentPlan.wordCount }}</el-descriptions-item>
+          <el-descriptions-item label="文章数量">{{ currentPlan.articleCount }}</el-descriptions-item>
+          <el-descriptions-item label="口语练习(分钟)">{{ currentPlan.oralTime }}</el-descriptions-item>
+          <el-descriptions-item label="单词ID列表">
+            <el-popover placement="top" width="300" trigger="hover">
+              <template #reference>
+                <el-tag>查看ID列表</el-tag>
+              </template>
+              <div class="word-ids-list">
+                {{ formatWordIds(currentPlan.wordIds) }}
+              </div>
+            </el-popover>
+          </el-descriptions-item>
+        </el-descriptions>
+      </div>
+    </div>
+
+    <!-- 空状态 -->
+    <div v-if="!currentPlan && !loading && !errorMessage" class="empty-state">
+      <el-empty description="请输入计划ID查询学习计划详情" />
+    </div>
+
+    <!-- 推荐学习计划 -->
+    <div class="recommend-plan-section">
+      <h3 class="recommend-title">推荐学习计划</h3>
+      <el-button
+        type="primary"
+        @click="fetchRandomPlans"
+        :loading="recommendLoading"
+        :icon="Refresh"
+      >
+        换一批
+      </el-button>
+      
+      <div v-if="recommendLoading" class="loading-state">
+        <el-icon class="loading-icon"><Loading /></el-icon>
+        正在加载推荐计划...
+      </div>
+      
+      <div v-if="recommendError" class="error-message">
+        <el-alert :title="recommendError" type="error" show-icon />
+      </div>
+      
+      <div v-if="recommendPlans.length > 0" class="recommend-plans">
+        <el-row :gutter="20">
+          <el-col
+            v-for="plan in recommendPlans"
+            :key="plan.id"
+            :xs="24"
+            :sm="12"
+            :md="8"
+          >
+            <el-card class="plan-card" shadow="hover" @click="selectRecommendPlan(plan)">
+              <div class="card-header">
+                <h4>{{ plan.title }}</h4>
+                <el-tag :type="getPlanTypeTag(plan.planType)" size="small">
+                  {{ plan.planType }}
+                </el-tag>
+              </div>
+              <div class="card-content">
+                <p><span class="label">持续时间:</span> {{ plan.duration }}天</p>
+                <p><span class="label">单词数量:</span> {{ plan.wordCount }}</p>
+                <p><span class="label">文章数量:</span> {{ plan.articleCount }}</p>
+                <p><span class="label">口语练习:</span> {{ plan.oralTime }}分钟</p>
+              </div>
+              <div class="card-footer">
+                <el-tag :type="getStatusTag(plan.status)" size="small">
+                  {{ plan.status }}
+                </el-tag>
+                <span class="plan-date">{{ formatDate(plan.planDate) }}</span>
+              </div>
+            </el-card>
+          </el-col>
+        </el-row>
+      </div>
+      
+      <div v-if="!recommendLoading && recommendPlans.length === 0 && !recommendError" class="empty-state">
+        <el-empty description="暂无推荐学习计划" />
+      </div>
     </div>
   </div>
 </template>
 
 <script>
 import { ref, onMounted } from 'vue'
-import { 
-  getStudyPlans, 
-  getRandomStudyPlans, 
-  getStudyPlanById 
-} from '@/api/studyPlan'
+import { Loading, Plus, Refresh } from '@element-plus/icons-vue'
+import { useRouter } from 'vue-router'
+import { getStudyPlanById, getRandomStudyPlans } from '@/api/studyPlan'
 
 export default {
   name: 'StudyPlanSearch',
+  components: { Loading },
   setup() {
-    const searchParams = ref({
-      pageNumber: 1,
-      pageSize: 8,
-      searchTerm: '',
-      difficulty: '',
-      category: ''
-    })
-    
-    const studyPlans = ref([])
-    const recommendedPlans = ref([])
+    const router = useRouter()
+    const searchId = ref('')
     const loading = ref(false)
-    const error = ref(null)
-    const selectedPlan = ref(null)
-    const showDetail = ref(false)
+    const errorMessage = ref('')
+    const currentPlan = ref(null)
+    
+    // 新增推荐计划相关状态
+    const recommendPlans = ref([])
+    const recommendLoading = ref(false)
+    const recommendError = ref('')
+    const recommendLimit = ref(3) // 默认获取3条推荐计划
 
-    // 加载随机推荐的学习计划
-    onMounted(async () => {
-      try {
-        const plans = await getRandomStudyPlans(3)
-        recommendedPlans.value = plans
-      } catch (err) {
-        console.error('加载推荐学习计划失败:', err)
-      }
-    })
-
-    // 搜索学习计划
+    // 处理搜索
     const handleSearch = async () => {
+      if (!searchId.value) return
+      
       loading.value = true
-      error.value = null
+      errorMessage.value = ''
+      currentPlan.value = null
+
+      try {
+        const response = await getStudyPlanById(searchId.value)
+        if (response.success) {
+          currentPlan.value = response.data
+        }
+      } catch (error) {
+        errorMessage.value = `查询失败: ${error.message}`
+        console.error('搜索错误:', error)
+      } finally {
+        loading.value = false
+      }
+    }
+
+    // 重置搜索
+    const resetSearch = () => {
+      searchId.value = ''
+      currentPlan.value = null
+      errorMessage.value = ''
+    }
+
+    // 跳转到自定义学习计划页面
+    const handleCreateCustomPlan = () => {
+      console.log('跳转到自定义学习计划')
+      router.push({ name: 'CustomStudyPlan' }).catch(err => {
+        console.error('路由跳转失败:', err)
+        router.push('/study-plan/custom').catch(error => {
+          console.error('备用路由跳转也失败:', error)
+        })
+      })
+    }
+
+    // 格式化日期
+    const formatDate = (dateString) => {
+      return new Date(dateString).toLocaleString()
+    }
+
+    // 格式化单词ID
+    const formatWordIds = (wordIds) => {
+      return wordIds.split(',').join(', ')
+    }
+
+    // 获取计划类型标签样式
+    const getPlanTypeTag = (type) => {
+      switch (type) {
+        case 'MANUAL': return 'success'
+        case 'AUTO': return 'info'
+        default: return ''
+      }
+    }
+
+    // 获取状态标签样式
+    const getStatusTag = (status) => {
+      switch (status) {
+        case 'PROCEEDING': return 'warning'
+        case 'COMPLETED': return 'success'
+        case 'CANCELLED': return 'danger'
+        default: return ''
+      }
+    }
+
+    // 获取随机学习计划
+    const fetchRandomPlans = async () => {
+      recommendLoading.value = true
+      recommendError.value = ''
       
       try {
-        const response = await getStudyPlans(searchParams.value)
-        studyPlans.value = response.items
-      } catch (err) {
-        error.value = '搜索学习计划失败，请稍后重试'
-        console.error('搜索错误:', err)
+        const response = await getRandomStudyPlans(recommendLimit.value)
+        if (response.success) {
+          recommendPlans.value = response.data
+        } else {
+          recommendError.value = response.message || '获取推荐计划失败'
+        }
+      } catch (error) {
+        recommendError.value = `获取推荐计划失败: ${error.message}`
+        console.error('获取推荐计划错误:', error)
       } finally {
-        loading.value = false
+        recommendLoading.value = false
       }
     }
 
-    // 查看学习计划详情
-    const handleViewDetail = async (id) => {
-      loading.value = true
-      try {
-        const plan = await getStudyPlanById(id)
-        selectedPlan.value = plan
-        showDetail.value = true
-      } catch (err) {
-        error.value = '获取学习计划详情失败'
-        console.error('获取详情错误:', err)
-      } finally {
-        loading.value = false
-      }
+    // 选择推荐计划
+    const selectRecommendPlan = (plan) => {
+      searchId.value = plan.id
+      handleSearch()
     }
 
-    // 返回搜索结果列表
-    const handleBackToList = () => {
-      showDetail.value = false
-      selectedPlan.value = null
-    }
+    // 组件挂载时获取推荐计划
+    onMounted(() => {
+      fetchRandomPlans()
+    })
 
     return {
-      searchParams,
-      studyPlans,
-      recommendedPlans,
+      searchId,
       loading,
-      error,
-      selectedPlan,
-      showDetail,
+      errorMessage,
+      currentPlan,
+      Plus,
+      recommendPlans,
+      recommendLoading,
+      recommendError,
+      Refresh,
       handleSearch,
-      handleViewDetail,
-      handleBackToList
+      resetSearch,
+      handleCreateCustomPlan,
+      formatDate,
+      formatWordIds,
+      getPlanTypeTag,
+      getStatusTag,
+      fetchRandomPlans,
+      selectRecommendPlan
     }
   }
 }
 </script>
 
 <style scoped>
-/* 将之前styles/studyPlan.scss的内容直接移到这里 */
-.study-plan-search-container {
-  max-width: 1200px;
+.study-plan-search {
+  max-width: 900px;
   margin: 0 auto;
   padding: 20px;
 }
 
-.search-controls {
+.page-title {
+  text-align: center;
+  margin-bottom: 30px;
+  color: #333;
+}
+
+.search-form {
+  margin-bottom: 30px;
   display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
+  justify-content: center;
 }
 
-.search-controls input,
-.search-controls select {
-  padding: 8px 12px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  font-size: 16px;
+.loading-state {
+  text-align: center;
+  padding: 40px 0;
+  color: #666;
 }
 
-.search-controls input {
-  flex: 1;
-  min-width: 200px;
+.loading-icon {
+  animation: rotating 2s linear infinite;
+  margin-right: 10px;
 }
 
-.search-controls select {
-  min-width: 150px;
-}
-
-.search-controls button {
-  padding: 8px 16px;
-  background-color: #4CAF50;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 16px;
-}
-
-.search-controls button:disabled {
-  background-color: #cccccc;
-  cursor: not-allowed;
+@keyframes rotating {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .error-message {
-  color: #ff4444;
-  margin-bottom: 20px;
-  padding: 10px;
-  background-color: #ffeeee;
-  border-radius: 4px;
+  margin: 20px 0;
 }
 
-.plan-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 20px;
+.plan-detail {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 12px 0 rgba(0,0,0,0.1);
+}
+
+.plan-title {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #409eff;
+}
+
+.word-ids-list {
+  max-height: 200px;
+  overflow-y: auto;
+  word-break: break-all;
+}
+
+.empty-state {
+  margin-top: 50px;
+}
+
+/* 新增推荐计划样式 */
+.recommend-plan-section {
+  margin-top: 40px;
+  padding: 20px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+}
+
+.recommend-title {
+  display: inline-block;
+  margin-right: 20px;
+  color: #333;
+}
+
+.recommend-plans {
   margin-top: 20px;
 }
 
 .plan-card {
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 15px;
+  margin-bottom: 20px;
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: all 0.3s ease;
 }
 
 .plan-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 12px 0 rgba(0,0,0,0.15);
 }
 
-.plan-cover {
-  width: 100%;
-  height: 160px;
-  object-fit: cover;
-  border-radius: 4px;
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 10px;
 }
 
-.plan-card h3 {
-  margin: 0 0 10px;
-  font-size: 18px;
-  color: #333;
+.card-header h4 {
+  margin: 0;
+  color: #409eff;
 }
 
-.plan-card p {
-  margin: 0 0 15px;
+.card-content {
+  margin: 10px 0;
+}
+
+.card-content p {
+  margin: 5px 0;
   color: #666;
-  font-size: 14px;
-  line-height: 1.4;
 }
 
-.plan-meta {
+.card-content .label {
+  display: inline-block;
+  width: 80px;
+  color: #999;
+}
+
+.card-footer {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #eee;
+}
+
+.plan-date {
   font-size: 12px;
-}
-
-.difficulty {
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-weight: bold;
-}
-
-.difficulty-1 {
-  background-color: #d4edda;
-  color: #155724;
-}
-
-.difficulty-2 {
-  background-color: #fff3cd;
-  color: #856404;
-}
-
-.difficulty-3 {
-  background-color: #f8d7da;
-  color: #721c24;
-}
-
-.category {
-  background-color: #e2e3e5;
-  color: #383d41;
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
-.duration {
-  color: #0c5460;
-  background-color: #d1ecf1;
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
-.plan-detail {
-  background-color: white;
-  padding: 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-.back-button {
-  background: none;
-  border: none;
-  color: #007bff;
-  cursor: pointer;
-  font-size: 16px;
-  margin-bottom: 20px;
-  padding: 0;
-}
-
-.back-button:hover {
-  text-decoration: underline;
-}
-
-.detail-header {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-
-.detail-cover {
-  width: 300px;
-  height: auto;
-  border-radius: 8px;
-}
-
-.detail-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.plan-content {
-  line-height: 1.6;
-  margin-bottom: 30px;
-}
-
-.plan-objectives,
-.plan-resources {
-  margin-bottom: 20px;
-}
-
-.plan-objectives h3,
-.plan-resources h3 {
-  border-bottom: 1px solid #eee;
-  padding-bottom: 8px;
-  margin-bottom: 15px;
-}
-
-.plan-objectives ul,
-.plan-resources ul {
-  padding-left: 20px;
-}
-
-.plan-resources a {
-  color: #007bff;
-  text-decoration: none;
-}
-
-.plan-resources a:hover {
-  text-decoration: underline;
-}
-
-@media (max-width: 768px) {
-  .detail-header {
-    flex-direction: column;
-  }
-  
-  .detail-cover {
-    width: 100%;
-  }
+  color: #999;
 }
 </style>
