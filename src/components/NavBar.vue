@@ -12,6 +12,8 @@
             <el-menu-item index="/read_learning">Reading</el-menu-item>
             <el-menu-item index="/oral_practice">Oral</el-menu-item>
             <el-menu-item index="/listening_practice">Listening</el-menu-item>
+            <!-- 新增学习计划入口 -->
+            <el-menu-item index="/study-plans">Study Plans</el-menu-item>
             <el-menu-item index="/learningresources">Resources</el-menu-item>
             <el-menu-item index="/leaderboard">Leaderboard</el-menu-item>
             <el-menu-item index="/user_center">UserCenter</el-menu-item>

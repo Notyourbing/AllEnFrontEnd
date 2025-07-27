@@ -29,7 +29,7 @@
                 <!-- 按钮区 -->
                 <el-button type="primary" plain class="block-button">📦 我的资源</el-button>
                 <el-button type="primary" plain class="block-button">🏆 我的成就</el-button>
-                <el-button type="primary" plain class="block-button">👥 我的好友</el-button>
+                <el-button type="primary" plain class="block-button" @click="goToMyFriends">👥 我的好友</el-button>
             </div>
 
             <!-- 右侧区域 -->
@@ -183,6 +183,9 @@
     // 新增：点击虚拟币按钮跳转
     function goToPayingPage() {
         router.push('/paying');
+    }
+    function goToMyFriends() {
+        router.push('/user/friends')
     }
 
 </script>
