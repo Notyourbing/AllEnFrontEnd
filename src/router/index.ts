@@ -12,6 +12,7 @@ import EditDocument from '../views/EditDocument.vue'
 import ForgetPassword from '../views/ForgetPassword.vue'
 import LearningResources from '../views/LearningResources.vue';
 import ListeningPractice from '../views/ListeningPractice.vue';
+import Leaderboard from '../views/Leaderboard.vue';
 import StudyPlanSearch from '../views/StudyPlanSearch.vue'
 import CustomStudyPlan from '../views/CustomStudyPlan.vue'  // 新增：自定义学习计划页面
 
@@ -75,6 +76,17 @@ const routes: Array<RouteRecordRaw> = [
     path: '/paying',
     name: 'Paying',
     component: Paying
+   },
+   {
+        path: '/learningresources',
+        name: 'LearningResources',
+        component: LearningResources
+   },
+   {
+        path: '/leaderboard',
+        name: 'Leaderboard',
+        component: Leaderboard
+   
   },
   {
     path: '/learningresources',
