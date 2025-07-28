@@ -14,7 +14,10 @@ import LearningResources from '../views/LearningResources.vue';
 import ListeningPractice from '../views/ListeningPractice.vue';
 import Leaderboard from '../views/Leaderboard.vue';
 import StudyPlanSearch from '../views/StudyPlanSearch.vue'
-import CustomStudyPlan from '../views/CustomStudyPlan.vue'  // 新增：自定义学习计划页面
+import CustomStudyPlan from '../views/CustomStudyPlan.vue'
+import MyStudyPlans from '../views/MyStudyPlans.vue' 
+import StudyPlansView from '../views/StudyPlansView.vue' 
+import AddNewStudyPlan from '../views/AddNewStudyPlan.vue';
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -95,13 +98,21 @@ const routes: Array<RouteRecordRaw> = [
   },
   {
     path: '/study-plans',
-    name: 'StudyPlanSearch',
-    component: StudyPlanSearch,
+    name: 'StudyPlansView',
+    component: StudyPlansView,
+    meta: { title: '学习计划总览' }
   },
   {
-    path: '/study-plan/custom',
-    name: 'CustomStudyPlan',
-    component: CustomStudyPlan,
+    path: '/study-plans/my',
+    name: 'MyStudyPlans',
+    component: MyStudyPlans,
+    meta: { title: '我的学习计划' }
+  },
+  {
+    path: '/study-plans/add',
+    name: 'AddNewStudyPlan',
+    component: AddNewStudyPlan,
+    meta: { title: '添加学习计划' }
   }
 
 ]
