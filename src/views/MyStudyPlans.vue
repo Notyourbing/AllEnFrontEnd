@@ -1,18 +1,27 @@
 <template>
   <div class="my-study-plans">
     <div class="page-header">
-      <el-button type="text" @click="handleBack">
-        <el-icon><ArrowLeft /></el-icon>
-        返回日历
-      </el-button>
-      <h1>我的学习计划</h1>
+      <div class="header-left">
+        <el-button type="text" @click="handleBack" class="back-button">
+          <el-icon><ArrowLeft /></el-icon>
+          返回日历
+        </el-button>
+      </div>
+      <div class="header-center">
+        <h1>我的学习计划</h1>
+      </div>
+      <div class="header-right"></div>
     </div>
 
-    <div v-if="studyPlans.length > 0" class="plans-container">
+    <div v-if="loading" class="loading-state">
+      <el-skeleton :rows="5" animated />
+    </div>
+
+    <div v-else-if="studyPlans.length > 0" class="plans-container">
       <el-row :gutter="20">
         <el-col 
           v-for="plan in studyPlans" 
-          :key="plan.id"
+          :key="plan.planId"
           :xs="24" 
           :sm="12" 
           :md="8"
@@ -20,30 +29,48 @@
         >
           <el-card class="plan-card" shadow="hover">
             <div class="card-header">
-              <div class="plan-type" :style="{ backgroundColor: plan.color }">
-                {{ plan.type }}
+              <div class="plan-type" :style="{ backgroundColor: getPlanColor(plan) }">
+                {{ getPlanType(plan) }}
               </div>
-              <h3 class="plan-title">{{ plan.title }}</h3>
+              <h3 class="plan-title">{{ plan.planTitle || `学习计划 #${plan.planId}` }}</h3>
             </div>
             
             <div class="card-content">
               <p class="plan-dates">
                 <el-icon><Calendar /></el-icon>
-                {{ plan.startDate }} 至 {{ plan.endDate }}
+                {{ formatDate(plan.startDate) }}
               </p>
-              <p class="plan-content">{{ plan.content }}</p>
+              
+              <div class="progress-stats">
+                <div class="stat-item">
+                  <span class="stat-label">单词:</span>
+                  <span class="stat-value">{{ plan.learnedWordCount }}/{{ plan.wordCount }}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">文章:</span>
+                  <span class="stat-value">{{ plan.learnedArticleCount }}/{{ plan.articleCount }}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">听力:</span>
+                  <span class="stat-value">{{ plan.listeningTime }}/{{ plan.duration }}分钟</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">口语:</span>
+                  <span class="stat-value">{{ plan.learnedOralTime }}/{{ plan.oralTime }}分钟</span>
+                </div>
+              </div>
             </div>
             
             <div class="card-footer">
               <el-progress 
-                :percentage="plan.progress" 
-                :status="getProgressStatus(plan.progress)" 
+                :percentage="calculateProgress(plan)" 
+                :status="getProgressStatus(calculateProgress(plan))" 
                 text-inside
               />
               
               <div class="actions">
-                <el-button type="primary" size="small" @click="handleEditPlan(plan)">
-                  编辑
+                <el-button type="primary" size="small" @click="handleViewDetails(plan)">
+                  详情
                 </el-button>
                 <el-button type="danger" size="small" @click="handleDeletePlan(plan)">
                   删除
@@ -78,64 +105,103 @@ export default {
   },
   setup() {
     const router = useRouter();
-    
-    // 学习计划数据
-    const studyPlans = ref([
-      {
-        id: 1,
-        title: '词汇扩展计划',
-        type: '词汇',
-        startDate: dayjs().subtract(2, 'day').format('YYYY-MM-DD'),
-        endDate: dayjs().add(5, 'day').format('YYYY-MM-DD'),
-        content: '每天学习20个新单词，复习前一天的单词，每周进行一次词汇测试',
-        color: '#3498db',
-        progress: 40
-      },
-      {
-        id: 2,
-        title: '语法强化训练',
-        type: '语法',
-        startDate: dayjs().format('YYYY-MM-DD'),
-        endDate: dayjs().add(7, 'day').format('YYYY-MM-DD'),
-        content: '完成所有时态练习和复合句结构分析，掌握复杂语法结构',
-        color: '#2ecc71',
-        progress: 15
-      },
-      {
-        id: 3,
-        title: '每日阅读训练',
-        type: '阅读',
-        startDate: dayjs().subtract(5, 'day').format('YYYY-MM-DD'),
-        endDate: dayjs().add(10, 'day').format('YYYY-MM-DD'),
-        content: '每天阅读一篇英文文章并完成理解题，提高阅读速度和理解能力',
-        color: '#9b59b6',
-        progress: 60
-      }
-    ]);
+    const loading = ref(true);
+    const studyPlans = ref([]);
+    const userId = ref('');
 
-    // 返回日历
+    const getUserId = () => {
+      const userData = localStorage.getItem('user');
+      if (userData) {
+        const parsedData = JSON.parse(userData);
+        userId.value = parsedData.Id || '114514';
+      }
+    };
+
+    const fetchStudyPlans = async () => {
+      try {
+        loading.value = true;
+        const response = await fetch(`https://localhost:7071/api/UserStudyPlan/DetailsByUser/${userId.value}`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+
+        if (!response.ok) {
+          // 尝试获取更详细的错误信息
+          const errorData = await response.json().catch(() => null);
+          const errorMsg = errorData?.title || errorData?.message || '获取学习计划详情失败';
+          throw new Error(`${errorMsg} (状态码: ${response.status})`);
+        }
+
+        const data = await response.json();
+        studyPlans.value = data;
+      } catch (error) {
+        console.error('获取学习计划详情错误:', error);
+        ElMessage.error(error.message || '获取学习计划详情时出错');
+      } finally {
+        loading.value = false;
+      }
+    };
+
+    const formatDate = (dateString) => {
+      return dayjs(dateString).format('YYYY-MM-DD');
+    };
+
+    const calculateProgress = (plan) => {
+      const totalItems = [
+        { completed: plan.learnedWordCount, total: plan.wordCount },
+        { completed: plan.learnedArticleCount, total: plan.articleCount },
+        { completed: plan.listeningTime, total: plan.duration },
+        { completed: plan.learnedOralTime, total: plan.oralTime }
+      ];
+      
+      const validItems = totalItems.filter(item => item.total > 0);
+      if (validItems.length === 0) return 0;
+      
+      const totalProgress = validItems.reduce((sum, item) => {
+        return sum + (item.completed / item.total * 100);
+      }, 0);
+      
+      return Math.round(totalProgress / validItems.length);
+    };
+
+    const getPlanType = (plan) => {
+      return plan.planType === 'Auto' ? '自动' : '自定义';
+    };
+
+    const getPlanColor = (plan) => {
+      const colors = ['#3498db', '#2ecc71', '#9b59b6', '#e67e22', '#e74c3c', '#1abc9c'];
+      return colors[plan.planId % colors.length];
+    };
+
+    const getProgressStatus = (progress) => {
+      if (progress >= 80) return 'success';
+      if (progress >= 50) return '';
+      if (progress >= 20) return 'warning';
+      return 'exception';
+    };
+
     const handleBack = () => {
       router.push({ name: 'StudyPlansView' });
     };
 
-    // 导航到添加计划
     const navigateToAdd = () => {
       router.push({ name: 'AddNewStudyPlan' });
     };
 
-    // 编辑计划
-    const handleEditPlan = (plan) => {
+    const handleViewDetails = (plan) => {
       router.push({ 
-        name: 'CustomStudyPlan', 
-        params: { planId: plan.id } 
+        name: 'StudyPlanDetail', 
+        params: { planId: plan.planId } 
       });
     };
 
-    // 删除计划
     const handleDeletePlan = async (plan) => {
       try {
         await ElMessageBox.confirm(
-          `确定要删除学习计划"${plan.title}"吗？此操作不可恢复。`,
+          `确定要删除学习计划 "${plan.planTitle || '未命名'}" 吗？此操作不可恢复。`,
           '确认删除',
           {
             confirmButtonText: '确定',
@@ -144,35 +210,43 @@ export default {
           }
         );
         
-        const index = studyPlans.value.findIndex(p => p.id === plan.id);
-        if (index > -1) {
-          studyPlans.value.splice(index, 1);
-          ElMessage.success('学习计划删除成功');
+        const response = await fetch(`https://localhost:7071/api/UserStudyPlan/${plan.planId}`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error('删除失败');
         }
-      } catch {
-        ElMessage.info('已取消删除');
+
+        await fetchStudyPlans();
+        ElMessage.success('学习计划删除成功');
+      } catch (error) {
+        if (error !== 'cancel') {
+          ElMessage.error(error.message || '删除计划时出错');
+        }
       }
     };
 
-    // 获取进度状态
-    const getProgressStatus = (progress) => {
-      if (progress >= 80) return 'success';
-      if (progress >= 50) return '';
-      if (progress >= 20) return 'warning';
-      return 'exception';
-    };
-
     onMounted(() => {
-      console.log('我的学习计划页面加载完成');
+      getUserId();
+      fetchStudyPlans();
     });
 
     return {
       studyPlans,
+      loading,
       handleBack,
       navigateToAdd,
-      handleEditPlan,
+      handleViewDetails,
       handleDeletePlan,
-      getProgressStatus
+      getProgressStatus,
+      calculateProgress,
+      getPlanType,
+      getPlanColor,
+      formatDate
     };
   }
 };
@@ -187,14 +261,52 @@ export default {
 
 .page-header {
   display: flex;
+  justify-content: space-between;
   align-items: center;
   margin-bottom: 30px;
   padding-bottom: 15px;
   border-bottom: 1px solid #ebeef5;
+  position: relative;
+}
+
+.header-left {
+  flex: 0 0 200px; /* 固定宽度，不拉伸 */
+  text-align: left;
+}
+
+.header-center {
+  flex: 1; /* 占据剩余空间并居中 */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.header-right {
+  flex: 0 0 200px; /* 固定宽度，用于平衡布局 */
+}
+
+.back-button {
+  display: flex;
+  align-items: center;
+  color: #409eff;
+  font-size: 14px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  transition: all 0.3s ease;
+}
+
+.back-button:hover {
+  background-color: #ecf5ff;
+  color: #337ecc;
+}
+
+.back-button .el-icon {
+  margin-right: 6px;
+  font-size: 16px;
 }
 
 .page-header h1 {
-  margin: 0 auto;
+  margin: 0;
   color: #303133;
   font-size: 24px;
   font-weight: 600;
@@ -207,7 +319,7 @@ export default {
 .plan-card {
   margin-bottom: 20px;
   transition: transform 0.3s ease;
-  height: 220px;
+  height: 280px;
   display: flex;
   flex-direction: column;
 }
@@ -248,7 +360,7 @@ export default {
 .plan-dates {
   font-size: 12px;
   color: #606266;
-  margin: 0 0 10px 0;
+  margin: 0 0 15px 0;
   display: flex;
   align-items: center;
 }
@@ -257,15 +369,26 @@ export default {
   margin-right: 5px;
 }
 
-.plan-content {
+.progress-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.stat-item {
+  display: flex;
+  justify-content: space-between;
   font-size: 13px;
-  color: #606266;
-  margin: 0;
-  height: 60px;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+}
+
+.stat-label {
+  color: #909399;
+}
+
+.stat-value {
+  color: #303133;
+  font-weight: 500;
 }
 
 .card-footer {
@@ -282,5 +405,31 @@ export default {
 .empty-state {
   margin-top: 50px;
   text-align: center;
+}
+
+.loading-state {
+  margin-top: 20px;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .header-left,
+  .header-right {
+    flex: 0 0 auto;
+  }
+  
+  .header-center {
+    flex: 1;
+    margin: 0 10px;
+  }
+  
+  .page-header h1 {
+    font-size: 20px;
+  }
+  
+  .back-button {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
 }
 </style>

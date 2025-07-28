@@ -66,25 +66,28 @@
         <el-descriptions :column="2" border>
           <el-descriptions-item label="计划ID">{{ currentPlan.id }}</el-descriptions-item>
           <el-descriptions-item label="用户ID">{{ currentPlan.userId }}</el-descriptions-item>
-          <el-descriptions-item label="计划日期">{{ formatDate(currentPlan.planDate) }}</el-descriptions-item>
           <el-descriptions-item label="持续时间">{{ currentPlan.duration }}天</el-descriptions-item>
           <el-descriptions-item label="计划类型">
             <el-tag :type="getPlanTypeTag(currentPlan.planType)">
-              {{ currentPlan.planType }}
+              {{ getPlanTypeDisplayName(currentPlan.planType) }}
             </el-tag>
           </el-descriptions-item>
-          <el-descriptions-item label="状态">
-            <el-tag :type="getStatusTag(currentPlan.status)">
-              {{ currentPlan.status }}
+          <el-descriptions-item label="公开状态">
+            <el-tag :type="currentPlan.isPublic ? 'success' : 'info'">
+              {{ currentPlan.isPublic ? '公开' : '私有' }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="单词数量">{{ currentPlan.wordCount }}</el-descriptions-item>
           <el-descriptions-item label="文章数量">{{ currentPlan.articleCount }}</el-descriptions-item>
+          <el-descriptions-item label="听力时间">{{ currentPlan.listeningTime }}分钟</el-descriptions-item>
+          <el-descriptions-item label="口语练习">{{ currentPlan.oralTime }}分钟</el-descriptions-item>
         </el-descriptions>
       </div>
       
       <div class="action-buttons">
-        <el-button type="primary" @click="addToMyPlans">添加到我的计划</el-button>
+        <el-button type="primary" @click="addToMyPlans" :loading="addingPlan">
+          {{ addingPlan ? '正在添加...' : '添加到我的计划' }}
+        </el-button>
       </div>
     </div>
 
@@ -122,20 +125,26 @@
               <div class="card-header">
                 <h4>{{ plan.title }}</h4>
                 <el-tag :type="getPlanTypeTag(plan.planType)" size="small">
-                  {{ plan.planType }}
+                  {{ getPlanTypeDisplayName(plan.planType) }}
                 </el-tag>
               </div>
               <div class="card-content">
                 <p><span class="label">持续时间:</span> {{ plan.duration }}天</p>
                 <p><span class="label">单词数量:</span> {{ plan.wordCount }}</p>
                 <p><span class="label">文章数量:</span> {{ plan.articleCount }}</p>
+                <p><span class="label">听力时间:</span> {{ plan.listeningTime }}分钟</p>
                 <p><span class="label">口语练习:</span> {{ plan.oralTime }}分钟</p>
+                <p><span class="label">公开状态:</span> 
+                  <el-tag :type="plan.isPublic ? 'success' : 'info'" size="small">
+                    {{ plan.isPublic ? '公开' : '私有' }}
+                  </el-tag>
+                </p>
               </div>
               <div class="card-footer">
-                <el-tag :type="getStatusTag(plan.status)" size="small">
-                  {{ plan.status }}
+                <el-tag type="info" size="small">
+                  {{ getPlanTypeDisplayName(plan.planType) }}
                 </el-tag>
-                <span class="plan-date">{{ formatDate(plan.planDate) }}</span>
+                <span class="user-id">用户: {{ plan.userId.substring(0, 8) }}...</span>
               </div>
             </el-card>
           </el-col>
@@ -179,6 +188,8 @@ export default {
     const currentPlan = ref(null);
     const customPlanDialogVisible = ref(false);
     const editingPlan = ref(null);
+    const userId = ref('');
+    const addingPlan = ref(false);
     
     // 推荐计划相关状态
     const recommendPlans = ref([]);
@@ -197,7 +208,7 @@ export default {
       customPlanDialogVisible.value = true;
     };
 
-    // 处理搜索
+    // 处理搜索 - 使用真实API
     const handleSearch = async () => {
       if (!searchId.value) return;
       
@@ -206,47 +217,46 @@ export default {
       currentPlan.value = null;
 
       try {
-        // 模拟API调用
-        await new Promise(resolve => setTimeout(resolve, 800));
-        
-        // 模拟数据
-        const mockPlans = [
-          {
-            id: 101,
-            userId: 'user123',
-            title: '词汇扩展计划',
-            planDate: new Date(),
-            duration: 7,
-            planType: '词汇',
-            status: '进行中',
-            wordCount: 140,
-            articleCount: 5,
-            oralTime: 30,
-            wordIds: '101,102,103,104,105'
-          },
-          {
-            id: 102,
-            userId: 'user123',
-            title: '语法强化训练',
-            planDate: new Date(),
-            duration: 14,
-            planType: '语法',
-            status: '未开始',
-            wordCount: 80,
-            articleCount: 10,
-            oralTime: 20,
-            wordIds: '201,202,203,204,205'
+        const response = await fetch(`https://localhost:7071/api/StudyPlan/${searchId.value}`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
           }
-        ];
-        
-        const foundPlan = mockPlans.find(plan => plan.id === searchId.value);
-        if (foundPlan) {
-          currentPlan.value = foundPlan;
-        } else {
-          errorMessage.value = `未找到ID为 ${searchId.value} 的学习计划`;
+        });
+
+        if (!response.ok) {
+          if (response.status === 404) {
+            errorMessage.value = `未找到ID为 ${searchId.value} 的学习计划`;
+          } else if (response.status === 401) {
+            errorMessage.value = '认证失败，请重新登录';
+          } else if (response.status === 403) {
+            errorMessage.value = '没有权限访问该学习计划';
+          } else {
+            errorMessage.value = `查询失败，服务器错误 (${response.status})`;
+          }
+          return;
         }
+
+        const planData = await response.json();
+        
+        // 映射API返回的字段到前端使用的字段
+        currentPlan.value = {
+          ...planData,
+          wordCount: planData.wordCount || planData.totalWords || 0,
+          articleCount: planData.articleCount || planData.totalArticles || 0,
+          oralTime: planData.oralTime || planData.speakingTime || planData.totalSpeakingTime || 0,
+          listeningTime: planData.listeningTime || planData.totalListeningTime || 0
+        };
+        
       } catch (error) {
-        errorMessage.value = `查询失败: ${error.message}`;
+        console.error('搜索学习计划失败:', error);
+        
+        if (error.name === 'TypeError' && error.message.includes('fetch')) {
+          errorMessage.value = '网络连接失败，请检查网络连接或服务器状态';
+        } else {
+          errorMessage.value = `查询失败: ${error.message}`;
+        }
       } finally {
         loading.value = false;
       }
@@ -259,85 +269,81 @@ export default {
       errorMessage.value = '';
     };
 
-    // 格式化日期
-    const formatDate = (dateString) => {
-      return new Date(dateString).toLocaleString();
+    // 获取计划类型显示名称
+    const getPlanTypeDisplayName = (type) => {
+      const typeMap = {
+        'Auto': '自动计划',
+        'Manual': '手动计划',
+        'Vocabulary': '词汇计划',
+        'Grammar': '语法计划',
+        'Reading': '阅读计划',
+        'Listening': '听力计划',
+        'Speaking': '口语计划',
+        'Writing': '写作计划'
+      };
+      return typeMap[type] || type;
     };
 
     // 获取计划类型标签样式
     const getPlanTypeTag = (type) => {
       switch (type) {
-        case '词汇': return 'success';
-        case '语法': return 'info';
-        case '阅读': return 'warning';
-        case '听力': return '';
-        default: return '';
+        case 'Vocabulary': 
+        case '词汇':
+          return 'success';
+        case 'Grammar':
+        case '语法': 
+          return 'info';
+        case 'Reading':
+        case '阅读': 
+          return 'warning';
+        case 'Listening':
+        case '听力': 
+          return '';
+        case 'Auto':
+          return 'primary';
+        case 'Speaking':
+        case '口语':
+          return 'danger';
+        case 'Writing':
+        case '写作':
+          return 'warning';
+        default: 
+          return '';
       }
     };
 
-    // 获取状态标签样式
-    const getStatusTag = (status) => {
-      switch (status) {
-        case '进行中': return 'warning';
-        case '已完成': return 'success';
-        case '已取消': return 'danger';
-        default: return '';
-      }
-    };
-
-    // 获取随机学习计划
+    // 获取随机学习计划 - 真实API调用
     const fetchRandomPlans = async () => {
       recommendLoading.value = true;
       recommendError.value = '';
       
       try {
-        // 模拟API调用
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // 模拟数据
-        recommendPlans.value = [
-          {
-            id: 201,
-            userId: 'user123',
-            title: '基础词汇训练',
-            planDate: new Date(),
-            duration: 7,
-            planType: '词汇',
-            status: '未开始',
-            wordCount: 100,
-            articleCount: 3,
-            oralTime: 15,
-            wordIds: '301,302,303,304,305'
-          },
-          {
-            id: 202,
-            userId: 'user123',
-            title: '中级阅读挑战',
-            planDate: new Date(),
-            duration: 14,
-            planType: '阅读',
-            status: '未开始',
-            wordCount: 200,
-            articleCount: 8,
-            oralTime: 25,
-            wordIds: '401,402,403,404,405'
-          },
-          {
-            id: 203,
-            userId: 'user123',
-            title: '口语强化训练',
-            planDate: new Date(),
-            duration: 21,
-            planType: '口语',
-            status: '未开始',
-            wordCount: 150,
-            articleCount: 5,
-            oralTime: 45,
-            wordIds: '501,502,503,504,505'
+        const response = await fetch(`https://localhost:7071/api/StudyPlan/Random/${recommendLimit.value}`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
           }
-        ];
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        recommendPlans.value = data;
+        
+        if (data.length === 0) {
+          recommendError.value = '暂无可用的推荐学习计划';
+        }
+        
       } catch (error) {
+        console.error('获取推荐计划失败:', error);
         recommendError.value = `获取推荐计划失败: ${error.message}`;
+        
+        if (error.name === 'TypeError' && error.message.includes('fetch')) {
+          recommendError.value = '网络连接失败，请检查网络连接或服务器状态';
+        }
       } finally {
         recommendLoading.value = false;
       }
@@ -349,10 +355,47 @@ export default {
       handleSearch();
     };
 
-    // 添加到我的计划
-    const addToMyPlans = () => {
-      if (!currentPlan.value) return;
-      ElMessage.success(`已添加计划: ${currentPlan.value.title}`);
+    // 添加到我的计划 - 使用真实API
+    const addToMyPlans = async () => {
+      if (!currentPlan.value || !userId.value) return;
+      
+      addingPlan.value = true;
+      
+      try {
+        const requestData = {
+          userId: userId.value,
+          planId: currentPlan.value.id,
+          startDate: new Date().toISOString()
+        };
+
+        const response = await fetch('https://localhost:7071/api/UserStudyPlan', {
+          method: 'POST',
+          headers: {
+            'accept': 'text/plain',
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: JSON.stringify(requestData)
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const result = await response.text();
+        ElMessage.success(`计划添加成功: ${result}`);
+        
+        // 添加成功后返回日历页面
+        setTimeout(() => {
+          router.push({ name: 'StudyPlansView' });
+        }, 1000);
+        
+      } catch (error) {
+        console.error('添加学习计划失败:', error);
+        ElMessage.error(`添加学习计划失败: ${error.message}`);
+      } finally {
+        addingPlan.value = false;
+      }
     };
 
     // 处理保存自定义计划
@@ -361,8 +404,16 @@ export default {
       customPlanDialogVisible.value = false;
     };
 
-    // 组件挂载时获取推荐计划
+    // 组件挂载时获取用户ID和推荐计划
     onMounted(() => {
+      const userData = localStorage.getItem('user');
+      if (userData) {
+        const parsedData = JSON.parse(userData);
+        userId.value = parsedData.Id || '114514'; // 默认id
+      } else {
+        // 如果未登录，跳转到登录页
+        router.push('/login');
+      }
       fetchRandomPlans();
     });
 
@@ -376,6 +427,7 @@ export default {
       recommendError,
       customPlanDialogVisible,
       editingPlan,
+      addingPlan,
       ArrowLeft,
       Plus,
       Loading,
@@ -384,9 +436,8 @@ export default {
       openCustomPlanDialog,
       handleSearch,
       resetSearch,
-      formatDate,
       getPlanTypeTag,
-      getStatusTag,
+      getPlanTypeDisplayName,
       fetchRandomPlans,
       selectRecommendPlan,
       addToMyPlans,
@@ -532,7 +583,7 @@ export default {
   border-top: 1px solid #eee;
 }
 
-.plan-date {
+.user-id {
   font-size: 12px;
   color: #999;
 }
