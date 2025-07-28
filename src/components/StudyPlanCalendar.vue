@@ -12,15 +12,17 @@
         <div class="cell-content" @click="handleDateClick(data.day)">
           <div class="day-number">{{ data.day.split('-')[2] }}</div>
           
-          <!-- 学习计划条显示 -->
-          <div 
-            v-for="(plan, index) in getPlansForDate(data.day)" 
-            :key="`${plan.id}-${data.day}`"
-            class="plan-bar"
-            :style="getPlanBarStyle(plan, data.day, index)"
-            @click.stop="handlePlanClick(plan)"
-          >
-            <span class="plan-title">{{ getPlanTitleForDate(plan, data.day) }}</span>
+          <!-- 学习计划条显示 - 修改了这部分结构 -->
+          <div class="plan-bars-container">
+            <div 
+              v-for="(plan, index) in getPlansForDate(data.day)" 
+              :key="`${plan.id}-${data.day}`"
+              class="plan-bar"
+              :style="getPlanBarStyle(plan, data.day, index)"
+              @click.stop="handlePlanClick(plan)"
+            >
+              <span class="plan-title">{{ getPlanTitleForDate(plan, data.day) }}</span>
+            </div>
           </div>
         </div>
       </template>
@@ -253,18 +255,35 @@ export default {
       const end = new Date(plan.endDate);
       const current = new Date(currentDate);
       
-      const daysToWeekEnd = getDaysToWeekEnd(currentDate);
-      const planEndDate = end < new Date(current.getTime() + daysToWeekEnd * 24 * 60 * 60 * 1000) ? end : new Date(current.getTime() + daysToWeekEnd * 24 * 60 * 60 * 1000);
-      const remainingDays = Math.floor((planEndDate - current) / (1000 * 60 * 60 * 24)) + 1;
-      const width = Math.min(remainingDays, daysToWeekEnd + 1);
+      // 计算当前日期在计划中的位置
+      const daysFromStart = Math.floor((current - start) / (1000 * 60 * 60 * 24));
+      
+      // 计算当前日期是周几 (0=周日, 1=周一, ..., 6=周六)
+      const dayOfWeek = current.getDay();
+      
+      // 计算本周剩余天数
+      const daysRemainingInWeek = 6 - dayOfWeek;
+      
+      // 计算计划剩余天数
+      const daysRemainingInPlan = Math.floor((end - current) / (1000 * 60 * 60 * 24));
+      
+      // 计算条带应该跨越的天数
+      const daysToShow = Math.min(daysRemainingInPlan + 1, daysRemainingInWeek + 1);
+      
+      // 计算条带宽度 (100% / 7天 * 跨越天数)
+      const widthPercentage = (100 / 7) * daysToShow;
+      
+      // 如果是计划的开始日期，可能需要向左偏移
+      const isStartDay = daysFromStart === 0;
+      const offsetPercentage = isStartDay ? (dayOfWeek * (100 / 7)) : 0;
       
       return {
         backgroundColor: plan.color,
-        width: `${width * 14.28}%`,
-        position: 'absolute',
-        left: '0',
-        top: `${30 + index * 22}px`,
-        zIndex: 10
+        width: `${widthPercentage}%`,
+        left: isStartDay ? `${offsetPercentage}%` : '0',
+        top: `${index * 24}px`,
+        zIndex: 10,
+        position: 'absolute'
       };
     };
 
