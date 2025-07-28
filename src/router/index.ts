@@ -12,13 +12,8 @@ import EditDocument from '../views/EditDocument.vue'
 import ForgetPassword from '../views/ForgetPassword.vue'
 import LearningResources from '../views/LearningResources.vue';
 import ListeningPractice from '../views/ListeningPractice.vue';
-<<<<<<< HEAD
 import StudyPlanSearch from '../views/StudyPlanSearch.vue'
 import CustomStudyPlan from '../views/CustomStudyPlan.vue'  // 新增：自定义学习计划页面
-=======
-import StudyPlanSearch from '@/views/StudyPlanSearch.vue'
-import MyFriendsPage from '../views/MyFriends.vue';
->>>>>>> 172b9b892ff6a1a36a06bcefe655b7212ecfd47f
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -86,30 +81,15 @@ const routes: Array<RouteRecordRaw> = [
     name: 'LearningResources',
     component: LearningResources
   },
-  // 保持你原有的学习计划搜索页面
   {
     path: '/study-plans',
     name: 'StudyPlanSearch',
     component: StudyPlanSearch,
-<<<<<<< HEAD
-    meta: { title: '学习计划查询' }
   },
-  // 新增：自定义学习计划页面
   {
     path: '/study-plan/custom',
     name: 'CustomStudyPlan',
     component: CustomStudyPlan,
-    meta: {
-      title: '自定义学习计划'
-    }
-=======
-    meta: { title: '学习计划' }
-  },
-   {
-    path: '/user/friends',
-    name: 'MyFriends',
-    component: MyFriendsPage
->>>>>>> 172b9b892ff6a1a36a06bcefe655b7212ecfd47f
   }
 
 ]
