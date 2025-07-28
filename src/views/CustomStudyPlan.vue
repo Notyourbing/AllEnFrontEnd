@@ -1,392 +1,211 @@
 <template>
-  <div class="custom-study-plan">
-    <!-- 测试基本渲染 -->
-    <div class="debug-info">
-      <h2>调试信息</h2>
-      <p>页面正在正常渲染</p>
-      <p>当前时间: {{ currentTime }}</p>
-    </div>
-
-    <!-- 页面头部 -->
-    <div class="page-header">
-      <div class="header-left">
-        <el-button 
-          type="text" 
-          @click="handleBack"
-        >
-          ← 返回查询页面
-        </el-button>
-      </div>
-      <h1 class="page-title">自定义学习计划</h1>
-      <div class="header-right">
-        <el-button 
-          type="primary" 
-          @click="handleSaveAll"
-          :loading="saving"
-        >
-          保存所有计划
-        </el-button>
-      </div>
-    </div>
-
-    <!-- 统计信息 -->
-    <div class="stats-section">
+  <el-dialog
+    :model-value="visible"
+    @update:model-value="$emit('update:visible', $event)"
+    :title="editingPlan ? '编辑学习计划' : '创建新学习计划'"
+    width="600px"
+    top="5vh"
+    :close-on-click-modal="false"
+  >
+    <el-form 
+      ref="formRef" 
+      :model="form" 
+      label-width="100px"
+      label-position="top"
+      :rules="rules"
+    >
+      <el-form-item label="计划标题" prop="title">
+        <el-input v-model="form.title" placeholder="请输入计划标题" />
+      </el-form-item>
+      
+      <el-form-item label="计划类型" prop="type">
+        <el-select v-model="form.type" placeholder="请选择计划类型">
+          <el-option 
+            v-for="(color, type) in planTypeColors" 
+            :key="type"
+            :label="type"
+            :value="type"
+          >
+            <div style="display: flex; align-items: center">
+              <div 
+                class="type-color-indicator" 
+                :style="{ backgroundColor: color }"
+              ></div>
+              <span>{{ type }}</span>
+            </div>
+          </el-option>
+        </el-select>
+      </el-form-item>
+      
       <el-row :gutter="20">
-        <el-col :span="6">
-          <el-card class="stats-card">
-            <div class="stats-item">
-              <div class="stats-number">{{ studyPlans.length }}</div>
-              <div class="stats-label">总计划数</div>
-            </div>
-          </el-card>
+        <el-col :span="12">
+          <el-form-item label="开始日期" prop="startDate">
+            <el-date-picker
+              v-model="form.startDate"
+              type="date"
+              placeholder="选择开始日期"
+              value-format="YYYY-MM-DD"
+            />
+          </el-form-item>
         </el-col>
-        <el-col :span="6">
-          <el-card class="stats-card">
-            <div class="stats-item">
-              <div class="stats-number">2</div>
-              <div class="stats-label">进行中</div>
-            </div>
-          </el-card>
-        </el-col>
-        <el-col :span="6">
-          <el-card class="stats-card">
-            <div class="stats-item">
-              <div class="stats-number">1</div>
-              <div class="stats-label">已完成</div>
-            </div>
-          </el-card>
-        </el-col>
-        <el-col :span="6">
-          <el-card class="stats-card">
-            <div class="stats-item">
-              <div class="stats-number">45%</div>
-              <div class="stats-label">平均进度</div>
-            </div>
-          </el-card>
+        <el-col :span="12">
+          <el-form-item label="结束日期" prop="endDate">
+            <el-date-picker
+              v-model="form.endDate"
+              type="date"
+              placeholder="选择结束日期"
+              value-format="YYYY-MM-DD"
+            />
+          </el-form-item>
         </el-col>
       </el-row>
-    </div>
-
-    <!-- 日历组件区域 -->
-    <div class="calendar-section">
-      <el-card>
-        <template #header>
-          <span>学习计划日历</span>
-        </template>
-        
-        <!-- 如果 StudyPlanCalendar 组件有问题，先用这个简单版本 -->
-        <div v-if="useSimpleCalendar" class="simple-calendar">
-          <p>日历组件加载区域</p>
-          <el-button @click="toggleCalendar">切换到完整日历</el-button>
-        </div>
-        
-        <!-- 完整的日历组件 -->
-        <StudyPlanCalendar
-          v-else
-          :initial-plans="studyPlans"
-          :colors="predefinedColors"
-          @plan-added="handlePlanAdded"
-          @plan-updated="handlePlanUpdated"
-          @plan-deleted="handlePlanDeleted"
-          @plan-clicked="handlePlanClicked"
+      
+      <el-form-item label="计划内容" prop="content">
+        <el-input 
+          v-model="form.content" 
+          type="textarea" 
+          :rows="4" 
+          placeholder="请输入计划详细内容" 
         />
-      </el-card>
-    </div>
-
-    <!-- 计划列表 -->
-    <div class="plans-list-section">
-      <el-card>
-        <template #header>
-          <div class="card-header">
-            <span>学习计划列表</span>
-            <el-button type="text" @click="handleExportPlans">
-              导出计划
-            </el-button>
-          </div>
-        </template>
-        
-        <el-table :data="studyPlans" style="width: 100%">
-          <el-table-column prop="title" label="计划标题" width="200" />
-          <el-table-column prop="startDate" label="开始日期" width="120" />
-          <el-table-column prop="endDate" label="结束日期" width="120" />
-          <el-table-column prop="content" label="内容" show-overflow-tooltip />
-          <el-table-column label="操作" width="150">
-            <template #default="{ row }">
-              <el-button type="text" @click="handleEditPlan(row)">
-                编辑
-              </el-button>
-              <el-button type="text" @click="handleDeletePlan(row)">
-                删除
-              </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-      </el-card>
-    </div>
-  </div>
+      </el-form-item>
+      
+      <el-form-item label="计划进度">
+        <el-slider v-model="form.progress" :step="5" show-stops />
+      </el-form-item>
+      
+      <el-form-item label="单词数量">
+        <el-input-number v-model="form.wordCount" :min="0" :step="10" />
+      </el-form-item>
+      
+      <el-form-item label="文章数量">
+        <el-input-number v-model="form.articleCount" :min="0" :step="1" />
+      </el-form-item>
+    </el-form>
+    
+    <template #footer>
+      <el-button @click="$emit('update:visible', false)">取消</el-button>
+      <el-button type="primary" @click="handleSubmit">保存计划</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script>
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-
-// 导入 StudyPlanCalendar 组件
-import StudyPlanCalendar from '../components/StudyPlanCalendar.vue'
+import { ref, reactive, watch } from 'vue';
+import { ElMessage } from 'element-plus';
+import dayjs from 'dayjs';
 
 export default {
   name: 'CustomStudyPlan',
-  components: {
-    StudyPlanCalendar
+  props: {
+    visible: {
+      type: Boolean,
+      required: true
+    },
+    plan: {
+      type: Object,
+      default: null
+    }
   },
-  setup() {
-    const router = useRouter()
-    const saving = ref(false)
-    const useSimpleCalendar = ref(false)
-    const currentTime = ref(new Date().toLocaleString())
+  emits: ['update:visible', 'save'],
+  setup(props, { emit }) {
+    const formRef = ref(null);
     
-    const studyPlans = ref([])
-
-    // 预定义颜色
-    const predefinedColors = [
-      '#409EFF',
-      '#67C23A',
-      '#E6A23C',
-      '#F56C6C',
-      '#909399',
-      '#36CFC9',
-      '#722ED1',
-      '#EB2F96'
-    ]
-
-    // 返回查询页面
-    const handleBack = () => {
-      console.log('返回按钮被点击')
-      router.back()
-    }
-
-    // 切换日历显示
-    const toggleCalendar = () => {
-      useSimpleCalendar.value = !useSimpleCalendar.value
-    }
-
-    // 保存所有计划
-    const handleSaveAll = async () => {
-      console.log('保存按钮被点击')
-      saving.value = true
-      try {
-        await new Promise(resolve => setTimeout(resolve, 1000))
-        ElMessage.success('保存成功')
-      } catch (error) {
-        ElMessage.error('保存失败')
-      } finally {
-        saving.value = false
-      }
-    }
-
-    // 计划相关事件处理
-    const handlePlanAdded = (plan) => {
-      console.log('新增计划:', plan)
-      ElMessage.success(`成功添加计划: ${plan.title}`)
-    }
-
-    const handlePlanUpdated = (plan) => {
-      console.log('更新计划:', plan)
-      ElMessage.success(`成功更新计划: ${plan.title}`)
-    }
-
-    const handlePlanDeleted = (plan) => {
-      console.log('删除计划:', plan)
-      ElMessage.success(`成功删除计划: ${plan.title}`)
-    }
-
-    const handlePlanClicked = (plan) => {
-      console.log('点击计划:', plan)
-    }
-
-    // 编辑计划
-    const handleEditPlan = (plan) => {
-      console.log('编辑计划:', plan)
-      ElMessage.info('编辑功能待实现')
-    }
-
-    // 删除计划
-    const handleDeletePlan = async (plan) => {
-      console.log('删除计划:', plan)
-      try {
-        await ElMessageBox.confirm(
-          `确定要删除学习计划"${plan.title}"吗？`,
-          '确认删除',
-          {
-            confirmButtonText: '确定',
-            cancelButtonText: '取消',
-            type: 'warning',
-          }
-        )
-        
-        const index = studyPlans.value.findIndex(p => p.id === plan.id)
-        if (index > -1) {
-          studyPlans.value.splice(index, 1)
-          ElMessage.success('计划删除成功')
-        }
-      } catch {
-        ElMessage.info('已取消删除')
-      }
-    }
-
-    // 导出计划
-    const handleExportPlans = () => {
-      console.log('导出计划')
-      ElMessage.info('导出功能待实现')
-    }
-
-    // 更新时间
-    const updateTime = () => {
-      currentTime.value = new Date().toLocaleString()
-    }
-
-    // 初始化
-    onMounted(() => {
-      console.log('CustomStudyPlan 组件已挂载')
-      
-      // 每秒更新时间
-      setInterval(updateTime, 1000)
-      
-      // 初始化示例数据
-      studyPlans.value = [
+    // 计划类型和对应颜色
+    const planTypeColors = {
+      '词汇': '#3498db',
+      '语法': '#2ecc71',
+      '阅读': '#9b59b6',
+      '听力': '#e67e22',
+      '口语': '#e74c3c',
+      '写作': '#1abc9c'
+    };
+    
+    // 表单数据
+    const form = reactive({
+      title: '',
+      type: '词汇',
+      startDate: dayjs().format('YYYY-MM-DD'),
+      endDate: dayjs().add(7, 'day').format('YYYY-MM-DD'),
+      content: '',
+      progress: 0,
+      wordCount: 0,
+      articleCount: 0
+    });
+    
+    // 表单验证规则
+    const rules = {
+      title: [
+        { required: true, message: '请输入计划标题', trigger: 'blur' }
+      ],
+      type: [
+        { required: true, message: '请选择计划类型', trigger: 'change' }
+      ],
+      startDate: [
+        { required: true, message: '请选择开始日期', trigger: 'change' }
+      ],
+      endDate: [
+        { required: true, message: '请选择结束日期', trigger: 'change' },
         {
-          id: 1,
-          title: '英语词汇强化',
-          startDate: '2025-07-28',
-          endDate: '2025-08-03',
-          content: '每天背诵50个新单词，复习100个旧单词',
-          color: '#409EFF',
-          progress: 65
-        },
-        {
-          id: 2,
-          title: '数学基础巩固',
-          startDate: '2025-07-30',
-          endDate: '2025-08-10',
-          content: '复习高中数学基础知识，完成练习题',
-          color: '#67C23A',
-          progress: 30
+          validator: (rule, value, callback) => {
+            if (value < form.startDate) {
+              callback(new Error('结束日期不能早于开始日期'));
+            } else {
+              callback();
+            }
+          },
+          trigger: 'change'
         }
+      ],
+      content: [
+        { required: true, message: '请输入计划内容', trigger: 'blur' },
+        { min: 10, message: '计划内容至少10个字符', trigger: 'blur' }
       ]
-      
-      console.log('初始化数据:', studyPlans.value)
-    })
-
+    };
+    
+    // 编辑计划时初始化表单
+    watch(() => props.plan, (newPlan) => {
+      if (newPlan) {
+        Object.assign(form, newPlan);
+      } else {
+        // 重置表单
+        form.title = '';
+        form.type = '词汇';
+        form.startDate = dayjs().format('YYYY-MM-DD');
+        form.endDate = dayjs().add(7, 'day').format('YYYY-MM-DD');
+        form.content = '';
+        form.progress = 0;
+        form.wordCount = 0;
+        form.articleCount = 0;
+      }
+    }, { immediate: true });
+    
+    // 处理表单提交
+    const handleSubmit = async () => {
+      try {
+        await formRef.value.validate();
+        emit('save', { ...form });
+        emit('update:visible', false);
+      } catch (error) {
+        ElMessage.warning('请填写完整的计划信息');
+      }
+    };
+    
     return {
-      saving,
-      useSimpleCalendar,
-      currentTime,
-      studyPlans,
-      predefinedColors,
-      handleBack,
-      toggleCalendar,
-      handleSaveAll,
-      handlePlanAdded,
-      handlePlanUpdated,
-      handlePlanDeleted,
-      handlePlanClicked,
-      handleEditPlan,
-      handleDeletePlan,
-      handleExportPlans
-    }
+      formRef,
+      form,
+      rules,
+      planTypeColors,
+      handleSubmit
+    };
   }
-}
+};
 </script>
 
 <style scoped>
-.custom-study-plan {
-  padding: 20px;
-  max-width: 1400px;
-  margin: 0 auto;
-  min-height: 100vh;
-}
-
-.debug-info {
-  background: #f0f9ff;
-  border: 1px solid #0ea5e9;
-  border-radius: 8px;
-  padding: 20px;
-  margin-bottom: 20px;
-}
-
-.debug-info h2 {
-  color: #0369a1;
-  margin: 0 0 10px 0;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 30px;
-  padding: 20px 0;
-  border-bottom: 1px solid #ebeef5;
-}
-
-.header-left {
-  flex: 1;
-}
-
-.page-title {
-  text-align: center;
-  margin: 0;
-  color: #303133;
-  font-size: 28px;
-  font-weight: 600;
-}
-
-.header-right {
-  flex: 1;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.stats-section {
-  margin-bottom: 30px;
-}
-
-.stats-card {
-  text-align: center;
-}
-
-.stats-item {
-  padding: 15px 0;
-}
-
-.stats-number {
-  font-size: 32px;
-  font-weight: bold;
-  color: #409EFF;
-  line-height: 1;
-  margin-bottom: 8px;
-}
-
-.stats-label {
-  font-size: 14px;
-  color: #909399;
-}
-
-.calendar-section {
-  margin-bottom: 30px;
-}
-
-.simple-calendar {
-  text-align: center;
-  padding: 40px;
-}
-
-.plans-list-section {
-  margin-bottom: 20px;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.type-color-indicator {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 8px;
 }
 </style>
