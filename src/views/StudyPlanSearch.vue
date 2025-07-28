@@ -1,8 +1,5 @@
 <template>
-  <div class="study-plan-search">
-    <!-- 页面标题 -->
-    <h2 class="page-title">学习计划查询</h2>
-    
+  <div class="study-plan-search">    
     <!-- 搜索表单和自定义计划按钮 -->
     <div class="search-form">
       <el-form :inline="true">
