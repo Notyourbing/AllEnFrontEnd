@@ -190,7 +190,9 @@ export default {
           isPublic: form.isPublic,
           articleCount: form.articleCount,
           oralTime: form.oralTime,
-          listeningTime: form.listeningTime
+          listeningTime: form.listeningTime,
+          startDate: form.startDate, // 直接使用YYYY-MM-DD格式
+          endDate: form.endDate      // 直接使用YYYY-MM-DD格式
         };
         
         // 调用API

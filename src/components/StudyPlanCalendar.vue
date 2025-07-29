@@ -1,18 +1,5 @@
 <template>
   <div class="study-plan-container">
-    <!-- 头部区域 -->
-    <div class="page-header">
-      <div class="header-left">
-        <el-button type="text" @click="handleBack">
-          <el-icon><ArrowLeft /></el-icon>
-          返回
-        </el-button>
-      </div>
-      <div class="header-center">
-        <h1>英语学习计划日历</h1>
-      </div>
-      <div class="header-right"></div>
-    </div>
 
     <!-- 操作区域 -->
     <div class="action-bar">
@@ -339,7 +326,7 @@ export default {
 
             await fetchStudyPlans();
             dialogVisible.value = false;
-            ElMessage.success('学习计划删除成功');
+            updateStudyPlans
           } catch (error) {
             if (error !== 'cancel') {
               ElMessage.error(error.message || '删除计划时出错');
