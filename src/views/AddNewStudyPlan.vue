@@ -171,6 +171,7 @@ import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { ArrowLeft, Plus, Loading, Refresh } from '@element-plus/icons-vue';
 import CustomStudyPlan from './CustomStudyPlan.vue';
+import dayjs from 'dayjs';
 
 export default {
   name: 'AddNewStudyPlan',
@@ -362,10 +363,13 @@ export default {
       addingPlan.value = true;
       
       try {
+        // 修复：使用本地日期格式，避免时区转换问题
+        const localDate = dayjs().format('YYYY-MM-DD');
+        
         const requestData = {
           userId: userId.value,
           planId: currentPlan.value.id,
-          startDate: new Date().toISOString()
+          startDate: localDate
         };
 
         const response = await fetch('https://localhost:7071/api/UserStudyPlan', {

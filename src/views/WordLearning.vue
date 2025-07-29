@@ -706,6 +706,64 @@ export default defineComponent({
       ElMessage.info('已退出学习模式');
     };
     
+    const updateStudyPlans = async () => {
+      try {
+        // 1. 获取用户所有学习计划
+        const response = await fetch(
+          `https://localhost:7071/api/UserStudyPlan/DetailsByUser/${userId.value}`
+        );
+        
+        if (!response.ok) throw new Error('获取学习计划失败');
+        const plans = await response.json();
+
+        // 2. 筛选当前活跃的学习计划
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // 设置为当天开始时间
+        
+        // const activePlans = plans.filter((plan: any) => {
+        //   const startDate = new Date(plan.startDate);
+        //   const endDate = new Date(startDate);
+        //   endDate.setDate(startDate.getDate() + plan.duration);
+          
+        //   return today >= startDate && today <= endDate;
+        // });
+
+        const activePlans = plans;
+
+        // 3. 更新每个活跃计划
+        for (const plan of activePlans) {
+          const updatedPlan = {
+            ...plan,
+            learnedWordCount: plan.learnedWordCount + 1
+          };
+          
+          // ElMessage.success(updatedPlan.planId);
+
+          const updateResponse = await fetch(
+            `https://localhost:7071/api/UserStudyPlan/${userId.value}/${plan.planId}`,
+            {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                userId: updatedPlan.userId,
+                planId: updatedPlan.planId,
+                learnedWordCount: updatedPlan.learnedWordCount,
+                learnedArticleCount: updatedPlan.learnedArticleCount,
+                listeningTime: updatedPlan.listeningTime,
+                learnedOralTime: updatedPlan.learnedOralTime
+              })
+            }
+          );
+
+          if (!updateResponse.ok) throw new Error('更新学习计划失败');
+        }
+      } catch (error) {
+        console.error('更新学习计划出错:', error);
+      }
+    };
+
     const checkAnswer = async (correct: boolean) => {
       isAnswerCorrect.value = correct;
       showResult.value = true;
@@ -727,6 +785,10 @@ export default defineComponent({
           
           // 更新本地存储
           localStorage.setItem('todayLearned', learningStats.todayLearned.toString());
+
+          // 更新学习计划状态
+          await updateStudyPlans();
+
         } else {
           // 更新本地错误计数
           words.value = words.value.map(w => 
@@ -826,7 +888,8 @@ export default defineComponent({
       stopLearning,
       checkAnswer,
       nextWord,
-      prevWord
+      prevWord,
+      updateStudyPlans
     };
   }
 });
