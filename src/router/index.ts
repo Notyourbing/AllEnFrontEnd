@@ -15,11 +15,13 @@ import ResourcesVideo from '../views/ResourcesVideo.vue';
 import ResourcesDocument from '../views/ResourcesDocument.vue';
 import ListeningPractice from '../views/ListeningPractice.vue';
 import Leaderboard from '../views/Leaderboard.vue';
+import MyFriendsPage from '../views/MyFriends.vue';
 import StudyPlanSearch from '../views/StudyPlanSearch.vue'
 import CustomStudyPlan from '../views/CustomStudyPlan.vue'
 import MyStudyPlans from '../views/MyStudyPlans.vue' 
 import StudyPlansView from '../views/StudyPlansView.vue' 
 import AddNewStudyPlan from '../views/AddNewStudyPlan.vue';
+import { timePickerDefaultProps } from 'element-plus';
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -120,8 +122,13 @@ const routes: Array<RouteRecordRaw> = [
     name: 'AddNewStudyPlan',
     component: AddNewStudyPlan,
     meta: { title: '添加学习计划' }
+  },
+  {
+    path: '/user/friends',
+    name: 'MyFriends',
+    component: MyFriendsPage,
+    meta: { title:' 我的好友' }
   }
-
 ]
 
 const router = createRouter({
