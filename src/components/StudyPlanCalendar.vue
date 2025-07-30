@@ -326,7 +326,7 @@ export default {
 
             await fetchStudyPlans();
             dialogVisible.value = false;
-            updateStudyPlans
+            // updateStudyPlans
           } catch (error) {
             if (error !== 'cancel') {
               ElMessage.error(error.message || '删除计划时出错');

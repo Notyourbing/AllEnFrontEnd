@@ -728,7 +728,9 @@ export default defineComponent({
         //   return today >= startDate && today <= endDate;
         // });
 
-        const activePlans = plans;
+        const activePlans = plans.filter((plan: any) => {
+          return plan.completed == 0;
+        });
 
         // 3. 更新每个活跃计划
         for (const plan of activePlans) {
