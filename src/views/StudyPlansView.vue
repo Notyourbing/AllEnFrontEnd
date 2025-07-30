@@ -7,44 +7,6 @@
       <p>规划你的英语学习旅程，每天进步一点点</p>
     </header>
 
-    <!-- 统计信息 -->
-    <div class="stats-section">
-      <el-row :gutter="20">
-        <el-col :span="6">
-          <el-card class="stats-card">
-            <div class="stats-item">
-              <div class="stats-number">{{ studyPlans.length }}</div>
-              <div class="stats-label">总计划数</div>
-            </div>
-          </el-card>
-        </el-col>
-        <el-col :span="6">
-          <el-card class="stats-card">
-            <div class="stats-item">
-              <div class="stats-number">2</div>
-              <div class="stats-label">进行中</div>
-            </div>
-          </el-card>
-        </el-col>
-        <el-col :span="6">
-          <el-card class="stats-card">
-            <div class="stats-item">
-              <div class="stats-number">1</div>
-              <div class="stats-label">已完成</div>
-            </div>
-          </el-card>
-        </el-col>
-        <el-col :span="6">
-          <el-card class="stats-card">
-            <div class="stats-item">
-              <div class="stats-number">45%</div>
-              <div class="stats-label">平均进度</div>
-            </div>
-          </el-card>
-        </el-col>
-      </el-row>
-    </div>
-
     <!-- 日历组件区域 -->
     <div class="calendar-section">
       <el-card>
@@ -64,7 +26,7 @@
       </el-card>
     </div>
 
-    <!-- 计划列表 -->
+    <!-- 计划列表
     <div class="plans-list-section">
       <el-card>
         <template #header>
@@ -93,7 +55,7 @@
           </el-table-column>
         </el-table>
       </el-card>
-    </div>
+    </div> -->
   </div>
 </template>
 
