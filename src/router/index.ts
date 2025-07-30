@@ -11,6 +11,8 @@ import UserCenter from '../views/UserCenter.vue'
 import EditDocument from '../views/EditDocument.vue'
 import ForgetPassword from '../views/ForgetPassword.vue'
 import LearningResources from '../views/LearningResources.vue';
+import ResourcesVideo from '../views/ResourcesVideo.vue';
+import ResourcesDocument from '../views/ResourcesDocument.vue';
 import ListeningPractice from '../views/ListeningPractice.vue';
 import Leaderboard from '../views/Leaderboard.vue';
 import MyFriendsPage from '../views/MyFriends.vue';
@@ -83,11 +85,6 @@ const routes: Array<RouteRecordRaw> = [
     component: Paying
    },
    {
-        path: '/learningresources',
-        name: 'LearningResources',
-        component: LearningResources
-   },
-   {
         path: '/leaderboard',
         name: 'Leaderboard',
         component: Leaderboard
@@ -97,7 +94,17 @@ const routes: Array<RouteRecordRaw> = [
     path: '/learningresources',
     name: 'LearningResources',
     component: LearningResources
-  },
+    },
+  {
+      path: '/learningresources/video',
+      name: 'ResourcesVideo',
+      component: ResourcesVideo 
+    },
+    {
+        path: '/learningresources/document',
+        name: 'ResourcesDocument',
+        component: ResourcesDocument
+    },
   {
     path: '/study-plans',
     name: 'StudyPlansView',

@@ -114,10 +114,14 @@
 <script lang="ts">
     import { defineComponent, ref, reactive, computed } from 'vue';
     import { ElMessage, ElMessageBox } from 'element-plus';
+    import { useRouter } from 'vue-router';
 
     export default defineComponent({
         name: 'LearningResources',
         setup() {
+
+            const router = useRouter();
+
             // 默认封面图片
             const defaultCoverImage = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlq4b9QpuZJYMIq_Z8gksyR-NtNf19aF9isw&s";
 
@@ -195,36 +199,22 @@
 
             // 查看详情的处理
             const viewDetails = (resource: any) => {
-                detailsResource.value = resource;
-                showDetailsDialog.value = true;
-            };
-
-            // 处理购买逻辑
-            const handlePurchase = (resource: any) => {
-                ElMessageBox.confirm(
-                    `确定要购买《${resource.title}》吗？<br><strong>价格: ¥${resource.price}</strong>`,
-                    '确认购买',
-                    {
-                        confirmButtonText: '确认购买',
-                        cancelButtonText: '取消',
-                        type: 'warning',
-                        dangerouslyUseHTMLString: true,
-                        center: true,
-                        customClass: 'purchase-confirm-messagebox'
-                    }
-                )
-                    .then(() => {
-                        // 模拟购买请求
-                        return new Promise((resolve) => {
-                            setTimeout(() => {
-                                ElMessage.success(`成功购买: ${resource.title}`);
-                                resolve(true);
-                            }, 1000);
-                        });
-                    })
-                    .catch(() => {
-                        ElMessage.info('已取消购买');
+                // 根据资源类型跳转到不同路由
+                if (resource.resourceType === 'video') {
+                    router.push({
+                        path: '/learningresources/video',
+                        query: {
+                            resourceData: JSON.stringify(resource)
+                        }
                     });
+                } else {
+                    router.push({
+                        path: '/learningresources/document',
+                        query: {
+                            resourceData: JSON.stringify(resource)
+                        }
+                    });
+                }
             };
 
             return {
@@ -233,7 +223,6 @@
                 showDetailsDialog,
                 detailsResource,
                 viewDetails,
-                handlePurchase,
                 defaultCoverImage
             };
         }

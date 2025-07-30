@@ -178,6 +178,11 @@ export default {
         await formRef.value.validate();
         calculateDuration();
         loading.value = true;
+
+        // 检查各指标是否均空
+        if (form.wordCount + form.articleCount + form.oralTime + form.listeningTime == 0) {
+          throw new Error('保存失败，未设置计划内容');
+        }
         
         // 准备提交数据
         const submitData = {
@@ -192,7 +197,8 @@ export default {
           oralTime: form.oralTime,
           listeningTime: form.listeningTime,
           startDate: form.startDate, // 直接使用YYYY-MM-DD格式
-          endDate: form.endDate      // 直接使用YYYY-MM-DD格式
+          endDate: form.endDate,      // 直接使用YYYY-MM-DD格式
+          completed: 0
         };
         
         // 调用API
