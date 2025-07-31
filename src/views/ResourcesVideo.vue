@@ -1,50 +1,52 @@
 ﻿<template>
     <div class="video-resource-detail">
         <div class="detail-container">
-            <!-- 左侧信息区域 (1/3宽度) -->
+            <!-- 左侧信息区域 -->
             <div class="info-section">
                 <el-card shadow="hover" class="info-card">
-                    <!-- 视频封面 -->
                     <div class="video-cover">
                         <img :src="resource.previewImage || defaultCoverImage"
                              alt="视频封面"
                              @error="e => { e.currentTarget.src = defaultCoverImage }" />
                     </div>
-
-                    <!-- 资源信息 -->
                     <div class="resource-meta">
                         <h2 class="resource-title">{{ resource.title }}</h2>
-
                         <div class="meta-tags">
                             <el-tag type="success">{{ formatType(resource.type) }}</el-tag>
                             <el-tag type="info">视频</el-tag>
                             <el-tag type="warning">{{ resource.level }}</el-tag>
+                        </div>
+                        <div class="price-wrapper">
                             <span class="price">¥{{ resource.price }}</span>
                         </div>
-
                         <div class="description">
-                            <h3>资源描述</h3>
+                            <h3>课程简介</h3>
                             <p>{{ resource.description }}</p>
                         </div>
                     </div>
                 </el-card>
             </div>
 
-            <!-- 右侧播放区域 (2/3宽度) -->
+            <!-- 右侧播放区域 -->
             <div class="play-section">
                 <el-card shadow="hover" class="play-card">
-                    <h3>视频播放</h3>
+                    <h3>课程预览（30秒）</h3>
                     <div class="video-container">
-                        <video-player :src="resource.videoUrl || 'https://example.com/default-video.mp4'"
-                                      :poster="resource.previewImage || defaultCoverImage"
-                                      controls
-                                      class="video-player" />
+                        <video ref="videoRef"
+                               class="video-player"
+                               controls
+                               controlsList="nodownload"
+                               :poster="resource.previewImage || defaultCoverImage"
+                               @timeupdate="checkTime"
+                               oncontextmenu="return false">
+                          <source src="/ResourcesVideo/demo.mp4" type="video/mp4" />
+                        </video>
                     </div>
                 </el-card>
             </div>
         </div>
 
-        <!-- 底部按钮区域 -->
+        <!-- 底部按钮 -->
         <div class="footer-actions">
             <el-button type="primary" @click="handlePurchase">购买资源</el-button>
             <el-button @click="goBack">返回</el-button>
@@ -63,16 +65,15 @@
             const route = useRoute();
             const router = useRouter();
 
-            const defaultCoverImage = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlq4b9QpuZJYMIq_Z8gksyR-NtNf19aF9isw&s";
-
+            const defaultCoverImage = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlq4b9QpuZJYMIq_Z8gksyR-NtNf19aF9isw&s';
             const resource = ref(JSON.parse(route.query.resourceData as string || '{}'));
 
             const formatType = (type: string) => {
                 const map: Record<string, string> = {
-                    'listening': '听力',
-                    'speaking': '口语',
-                    'reading': '阅读',
-                    'writing': '写作'
+                    listening: '听力',
+                    speaking: '口语',
+                    reading: '阅读',
+                    writing: '写作'
                 };
                 return map[type] || '其他';
             };
@@ -85,12 +86,27 @@
                 ElMessage.success(`已购买视频资源: ${resource.value.title}`);
             };
 
+            // 视频试看逻辑
+            const videoRef = ref<HTMLVideoElement | null>(null);
+            const maxPreviewTime = 30; 
+
+            const checkTime = () => {
+                const video = videoRef.value;
+                if (video && video.currentTime > maxPreviewTime) {
+                    video.pause();
+                    video.currentTime = maxPreviewTime;
+                    ElMessage.warning('试看已结束，购买后可观看完整视频。');
+                }
+            };
+
             return {
                 resource,
                 defaultCoverImage,
                 formatType,
                 goBack,
-                handlePurchase
+                handlePurchase,
+                videoRef,
+                checkTime
             };
         }
     });
@@ -151,22 +167,22 @@
     }
 
     .meta-tags {
-        margin-bottom: 20px;
         display: flex;
+        justify-content: center; 
         flex-wrap: wrap;
-        align-items: center;
         gap: 8px;
+        margin-bottom: 10px;
     }
 
-        .meta-tags .el-tag {
-            margin-right: 0;
-        }
+    .price-wrapper {
+        text-align: center;
+        margin-top: 10px;
+    }
 
     .price {
         font-size: 18px;
         font-weight: bold;
         color: #ff66b3;
-        margin-left: 5px;
     }
 
     .description {
@@ -215,6 +231,7 @@
             margin: 0 10px;
         }
 
+    /* 响应式 */
     @media (max-width: 992px) {
         .detail-container {
             flex-direction: column;

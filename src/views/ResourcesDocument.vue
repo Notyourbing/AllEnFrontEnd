@@ -10,20 +10,20 @@
                              alt="预览图"
                              @error="e => { e.currentTarget.src = defaultCoverImage }" />
                     </div>
-
                     <!-- 资源信息 -->
                     <div class="resource-meta">
                         <h2 class="resource-title">{{ resource.title }}</h2>
 
                         <div class="meta-tags">
                             <el-tag type="success">{{ formatType(resource.type) }}</el-tag>
-                            <el-tag type="info">文档</el-tag>
+                            <el-tag type="info">视频</el-tag>
                             <el-tag type="warning">{{ resource.level }}</el-tag>
+                        </div>
+                        <div class="price-wrapper">
                             <span class="price">¥{{ resource.price }}</span>
                         </div>
-
                         <div class="description">
-                            <h3>资源描述</h3>
+                            <h3>课程描述</h3>
                             <p>{{ resource.description }}</p>
                         </div>
                     </div>
@@ -149,23 +149,24 @@
     }
 
     .meta-tags {
-        margin-bottom: 20px;
         display: flex;
+        justify-content: center; 
         flex-wrap: wrap;
-        align-items: center;
         gap: 8px;
+        margin-bottom: 10px;
     }
 
-        .meta-tags .el-tag {
-            margin-right: 0;
-        }
+    .price-wrapper {
+        text-align: center;
+        margin-top: 10px;
+    }
 
     .price {
         font-size: 18px;
         font-weight: bold;
         color: #ff66b3;
-        margin-left: 5px;
     }
+
 
     .description {
         margin: 25px 0;
