@@ -71,7 +71,7 @@
                                         </el-tag>
                                     </div>
                                     <div class="resource-price">
-                                        <span class="price-value">¥{{ resource.price || 0 }}</span>
+                                        <span class="price-value">{{ resource.price || 0 }} 虚拟币</span>
                                     </div>
                                 </div>
 
@@ -92,7 +92,7 @@
             </div>
 
             <!-- 查看详情的弹出框 -->
-            <el-dialog :visible.sync="showDetailsDialog" width="60%">
+            <el-dialog v-model="showDetailsDialog" width="60%">
                 <template #title>
                     {{ detailsResource.title }}
                 </template>
@@ -100,21 +100,61 @@
                     <p>{{ detailsResource.description }}</p>
                     <p><strong>资源类型：</strong>{{ detailsResource.resourceType === 'document' ? '文档' : '视频' }}</p>
                     <p><strong>考试层次：</strong>{{ detailsResource.level }}</p>
-                    <p><strong>价格：</strong>¥{{ detailsResource.price || 0 }}</p>
+                    <p><strong>价格：</strong>{{ detailsResource.price || 0 }} 虚拟币</p>
                 </div>
-                <div slot="footer" class="dialog-footer">
+                <template #footer>
                     <el-button @click="showDetailsDialog = false">关闭</el-button>
                     <el-button type="primary" @click="handlePurchase(detailsResource)">购买</el-button>
+                </template>
+            </el-dialog>
+
+            <!-- 购买确认弹窗 -->
+            <el-dialog
+                title="确认购买"
+                v-model="showPurchaseDialog"
+                width="500px"
+                class="purchase-dialog">
+                <div class="purchase-content">
+                    <div class="resource-info-purchase">
+                        <h3>{{ purchaseResource.title }}</h3>
+                        <p class="resource-description">{{ purchaseResource.description }}</p>
+                        <div class="price-info">
+                            <span class="price-label">价格：</span>
+                            <span class="price-value">{{ purchaseResource.price }} 虚拟币</span>
+                        </div>
+                    </div>
+                    
+                    <div class="user-balance">
+                        <span class="balance-label">您的余额：</span>
+                        <span class="balance-value">{{ userCoins }} 虚拟币</span>
+                    </div>
+                    
+                    <div class="purchase-summary">
+                        <div class="summary-item">
+                            <span>购买后余额：</span>
+                            <span class="remaining-coins">{{ userCoins - purchaseResource.price }} 虚拟币</span>
+                        </div>
+                    </div>
                 </div>
+                <template #footer>
+                    <el-button @click="showPurchaseDialog = false">取消</el-button>
+                    <el-button 
+                        type="primary" 
+                        @click="confirmPurchase"
+                        :disabled="userCoins < purchaseResource.price">
+                        {{ userCoins < purchaseResource.price ? '余额不足' : '确认购买' }}
+                    </el-button>
+                </template>
             </el-dialog>
         </div>
     </div>
 </template>
 
 <script lang="ts">
-    import { defineComponent, ref, reactive, computed } from 'vue';
+    import { defineComponent, ref, reactive, computed, onMounted } from 'vue';
     import { ElMessage, ElMessageBox } from 'element-plus';
     import { useRouter } from 'vue-router';
+    import { getCoinBalance, purchaseMaterial } from '@/api';
 
     export default defineComponent({
         name: 'LearningResources',
@@ -132,53 +172,64 @@
                 resourceType: ''
             });
 
+            // 用户信息
+            const user = ref({
+                Id: '',
+                coins: 0
+            });
+
             // 学习资源数据
             const resources = ref([
                 {
-                    id: 1,
+                    id: '1',
                     title: 'CET-4 听力练习',
                     description: '提高听力水平，适合CET-4考试',
                     type: 'listening',
                     level: 'CET-4',
                     resourceType: 'document',
                     previewImage: 'https://via.placeholder.com/300x150?text=CET-4听力',
-                    price: 29.9
+                    price: 29
                 },
                 {
-                    id: 2,
+                    id: '2',
                     title: 'CET-6 口语训练',
                     description: '通过模拟对话提升口语能力',
                     type: 'speaking',
                     level: 'CET-6',
                     resourceType: 'video',
                     previewImage: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQY8CyasLEspHw7f8UgO5U6ObnSCLFXP60-sw&s',
-                    price: 39.9
+                    price: 39
                 },
                 {
-                    id: 3,
+                    id: '3',
                     title: '托福阅读技巧',
                     description: '全面提升托福阅读能力',
                     type: 'reading',
                     level: 'TOEFL',
                     resourceType: 'document',
                     previewImage: 'https://via.placeholder.com/300x150?text=托福阅读',
-                    price: 49.9
+                    price: 49
                 },
                 {
-                    id: 4,
+                    id: '4',
                     title: '托福听力练习',
                     description: '加强托福听力的实战训练',
                     type: 'listening',
                     level: 'TOEFL',
                     resourceType: 'video',
                     previewImage: 'https://via.placeholder.com/300x150?text=托福听力',
-                    price: 59.9
+                    price: 59
                 },
             ]);
 
             // 当前显示详情的资源
             const detailsResource = ref<any>(null);
             const showDetailsDialog = ref(false);
+
+            // 购买相关状态
+            const showPurchaseDialog = ref(false);
+            const purchaseResource = ref<any>({});
+            const userCoins = ref(0);
 
             // 筛选后的资源
             const filteredResources = computed(() => {
@@ -197,32 +248,80 @@
                 });
             });
 
-            // 查看详情的处理
-            const viewDetails = (resource: any) => {
-                // 根据资源类型跳转到不同路由
-                if (resource.resourceType === 'video') {
-                    router.push({
-                        path: '/learningresources/video',
-                        query: {
-                            resourceData: JSON.stringify(resource)
-                        }
-                    });
-                } else {
-                    router.push({
-                        path: '/learningresources/document',
-                        query: {
-                            resourceData: JSON.stringify(resource)
-                        }
-                    });
+            // 获取用户信息和虚拟币余额
+            const fetchUserInfo = async () => {
+                try {
+                    const userData = localStorage.getItem('user');
+                    if (userData) {
+                        const parsedUser = JSON.parse(userData);
+                        user.value.Id = parsedUser.Id;
+                        
+                        // 获取虚拟币余额
+                        const response = await getCoinBalance(user.value.Id);
+                        userCoins.value = response.data.coin;
+                    }
+                } catch (error) {
+                    console.error('获取用户信息失败:', error);
+                    ElMessage.error('获取用户信息失败');
                 }
             };
+
+            // 查看详情的处理
+            const viewDetails = (resource: any) => {
+                detailsResource.value = resource;
+                showDetailsDialog.value = true;
+            };
+
+            // 处理购买
+            const handlePurchase = (resource: any) => {
+                console.log('点击购买按钮:', resource);
+                purchaseResource.value = resource;
+                showPurchaseDialog.value = true;
+                console.log('showPurchaseDialog:', showPurchaseDialog.value);
+            };
+
+            // 确认购买
+            const confirmPurchase = async () => {
+                try {
+                    console.log('发送购买请求:', {
+                        userId: user.value.Id,
+                        materialId: purchaseResource.value.id,
+                        resource: purchaseResource.value
+                    });
+                    
+                    const response = await purchaseMaterial(user.value.Id, purchaseResource.value.id);
+                    
+                    if (response.data.message) {
+                        ElMessage.success(response.data.message);
+                        // 更新用户虚拟币余额
+                        userCoins.value = response.data.remainingCoins;
+                        showPurchaseDialog.value = false;
+                    }
+                } catch (error) {
+                    console.error('购买失败:', error);
+                    if (error.response?.data?.message) {
+                        ElMessage.error(error.response.data.message);
+                    } else {
+                        ElMessage.error('购买失败，请稍后重试');
+                    }
+                }
+            };
+
+            onMounted(() => {
+                fetchUserInfo();
+            });
 
             return {
                 filters,
                 filteredResources,
                 showDetailsDialog,
                 detailsResource,
+                showPurchaseDialog,
+                purchaseResource,
+                userCoins,
                 viewDetails,
+                handlePurchase,
+                confirmPurchase,
                 defaultCoverImage
             };
         }
@@ -402,6 +501,120 @@
         display: flex;
         justify-content: space-between;
         padding: 8px 0;
+    }
+
+    /* 购买弹窗样式 */
+    .purchase-dialog .el-dialog {
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    }
+
+    .purchase-dialog .el-dialog__body {
+        padding: 30px;
+        background: #ffffff;
+    }
+
+    .purchase-dialog .el-dialog__header {
+        padding: 20px 30px 0 30px;
+        background: #ffffff;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .purchase-dialog .el-dialog__footer {
+        padding: 20px 30px 30px 30px;
+        background: #ffffff;
+        border-top: 1px solid #f0f0f0;
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+    }
+
+    .purchase-dialog .el-dialog__footer .el-button {
+        min-width: 80px;
+        height: 40px;
+        font-size: 14px;
+        border-radius: 6px;
+    }
+
+    .purchase-content {
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+        padding: 10px 0;
+    }
+
+    .resource-info-purchase h3 {
+        margin: 0 0 15px 0;
+        color: #333;
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    .resource-description {
+        color: #666;
+        margin: 0 0 20px 0;
+        line-height: 1.6;
+        font-size: 15px;
+    }
+
+    .price-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 5px;
+    }
+
+    .price-label {
+        color: #666;
+        font-size: 14px;
+    }
+
+    .price-value {
+        color: #ff66b3;
+        font-weight: bold;
+        font-size: 18px;
+    }
+
+    .user-balance {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 15px;
+        background-color: #f5f7fa;
+        border-radius: 8px;
+        border: 1px solid #e4e7ed;
+    }
+
+    .balance-label {
+        color: #666;
+        font-size: 14px;
+    }
+
+    .balance-value {
+        color: #409EFF;
+        font-weight: bold;
+        font-size: 18px;
+    }
+
+    .purchase-summary {
+        border-top: 1px solid #eee;
+        padding-top: 20px;
+    }
+
+    .summary-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: #666;
+        font-size: 14px;
+    }
+
+    .remaining-coins {
+        color: #67C23A;
+        font-weight: bold;
+        font-size: 16px;
     }
 
     .purchase-detail {

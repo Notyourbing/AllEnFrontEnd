@@ -44,5 +44,22 @@ export function dailySignIn(userId: string) {
     return apiClient.post('/paying/daily-signin', { userId });
 }
 
+// 资源购买相关API
+export function purchaseMaterial(userId: string, materialId: string) {
+    return apiClient.post('/paying/purchase-material', { userId, materialId });
+}
+
+export function getUserInventory(userId: string) {
+    return apiClient.get('/paying/user-inventory', { params: { userId } });
+}
+
+export function checkMaterialInInventory(userId: string, materialId: string) {
+    return apiClient.get('/paying/check-inventory', { params: { userId, materialId } });
+}
+
+export function getAvailableMaterials() {
+    return apiClient.get('/paying/available-materials');
+}
+
 export default apiClient;
 

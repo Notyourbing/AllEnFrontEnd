@@ -16,6 +16,7 @@ import ResourcesDocument from '../views/ResourcesDocument.vue';
 import ListeningPractice from '../views/ListeningPractice.vue';
 import Leaderboard from '../views/Leaderboard.vue';
 import MyFriendsPage from '../views/MyFriends.vue';
+import MyResources from '../views/MyResources.vue';
 import StudyPlanSearch from '../views/StudyPlanSearch.vue'
 import CustomStudyPlan from '../views/CustomStudyPlan.vue'
 import MyStudyPlans from '../views/MyStudyPlans.vue' 
@@ -128,6 +129,12 @@ const routes: Array<RouteRecordRaw> = [
     name: 'MyFriends',
     component: MyFriendsPage,
     meta: { title:' 我的好友' }
+  },
+  {
+    path: '/user/resources',
+    name: 'MyResources',
+    component: MyResources,
+    meta: { title: '我的资源' }
   }
 ]
 
