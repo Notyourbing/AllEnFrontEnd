@@ -45,7 +45,7 @@
                             <div class="resource-cover">
                                 <img :src="resource.previewImage || defaultCoverImage"
                                      alt="预览图"
-                                     @error="e => { e.currentTarget.src = defaultCoverImage }" />
+                                     @error="(e: any) => { e.currentTarget.src = defaultCoverImage }" />
                                 <div class="resource-level">{{ resource.level || '未知' }}</div>
                             </div>
 
@@ -154,7 +154,7 @@
     import { defineComponent, ref, reactive, computed, onMounted } from 'vue';
     import { ElMessage, ElMessageBox } from 'element-plus';
     import { useRouter } from 'vue-router';
-    import { getCoinBalance, purchaseMaterial } from '@/api';
+    import { getCoinBalance, purchaseMaterial, getAvailableMaterials } from '@/api';
 
     export default defineComponent({
         name: 'LearningResources',
@@ -179,48 +179,7 @@
             });
 
             // 学习资源数据
-            const resources = ref([
-                {
-                    id: '1',
-                    title: 'CET-4 听力练习',
-                    description: '提高听力水平，适合CET-4考试',
-                    type: 'listening',
-                    level: 'CET-4',
-                    resourceType: 'document',
-                    previewImage: 'https://via.placeholder.com/300x150?text=CET-4听力',
-                    price: 29
-                },
-                {
-                    id: '2',
-                    title: 'CET-6 口语训练',
-                    description: '通过模拟对话提升口语能力',
-                    type: 'speaking',
-                    level: 'CET-6',
-                    resourceType: 'video',
-                    previewImage: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQY8CyasLEspHw7f8UgO5U6ObnSCLFXP60-sw&s',
-                    price: 39
-                },
-                {
-                    id: '3',
-                    title: '托福阅读技巧',
-                    description: '全面提升托福阅读能力',
-                    type: 'reading',
-                    level: 'TOEFL',
-                    resourceType: 'document',
-                    previewImage: 'https://via.placeholder.com/300x150?text=托福阅读',
-                    price: 49
-                },
-                {
-                    id: '4',
-                    title: '托福听力练习',
-                    description: '加强托福听力的实战训练',
-                    type: 'listening',
-                    level: 'TOEFL',
-                    resourceType: 'video',
-                    previewImage: 'https://via.placeholder.com/300x150?text=托福听力',
-                    price: 59
-                },
-            ]);
+            const resources = ref<any[]>([]);
 
             // 当前显示详情的资源
             const detailsResource = ref<any>(null);
@@ -260,9 +219,32 @@
                         const response = await getCoinBalance(user.value.Id);
                         userCoins.value = response.data.coin;
                     }
-                } catch (error) {
+                } catch (error: any) {
                     console.error('获取用户信息失败:', error);
                     ElMessage.error('获取用户信息失败');
+                }
+            };
+
+            // 获取可购买的资源列表
+            const fetchAvailableMaterials = async () => {
+                try {
+                    const response = await getAvailableMaterials();
+                    const materials = response.data.materials;
+                    
+                    // 转换数据格式以匹配前端显示需求
+                    resources.value = materials.map((material: any) => ({
+                        id: material.id,
+                        title: material.description || '未命名资源',
+                        description: material.description || '暂无描述',
+                        type: material.skillType,
+                        level: material.examType,
+                        resourceType: material.materialType,
+                        previewImage: material.previewUrl || defaultCoverImage,
+                        price: material.price
+                    }));
+                } catch (error: any) {
+                    console.error('获取资源列表失败:', error);
+                    ElMessage.error('获取资源列表失败');
                 }
             };
 
@@ -297,7 +279,7 @@
                         userCoins.value = response.data.remainingCoins;
                         showPurchaseDialog.value = false;
                     }
-                } catch (error) {
+                } catch (error: any) {
                     console.error('购买失败:', error);
                     if (error.response?.data?.message) {
                         ElMessage.error(error.response.data.message);
@@ -309,6 +291,7 @@
 
             onMounted(() => {
                 fetchUserInfo();
+                fetchAvailableMaterials();
             });
 
             return {
