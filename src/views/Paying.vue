@@ -25,7 +25,8 @@ const fetchCoin = async () => {
   try {
     const res = await getCoinBalance(userId);
     coin.value = res.data.coin;
-  } catch (e) {
+  }
+  catch (e) {
     coin.value = 0;
   }
 };
@@ -35,12 +36,12 @@ const handleSignIn = async () => {
   try {
     const res = await dailySignIn(userId);
     if (res.data && res.data.message) {
-      ElMessage.success(res.data.message);
-      fetchCoin();
+        ElMessage.success(res.data.message);
+        fetchCoin();
     }
   } catch (e) {
     ElMessage.error('签到失败，今日已签到');
-  }
+    }
 };
 
 onMounted(fetchCoin);

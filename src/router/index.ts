@@ -147,9 +147,9 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   console.log('路由跳转:', from.path, '->', to.path)
   
-  if (to.meta?.title) {
-    document.title = to.meta.title
-  }
+    if (typeof to.meta?.title === 'string') {
+        document.title = to.meta.title
+    }
   
   next()
 })
