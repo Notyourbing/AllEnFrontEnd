@@ -76,9 +76,6 @@
                                     </div>
                                 </div>
 
-                                <!-- 内容预览 -->
-                                <p class="resource-preview">{{ resource.description || '暂无描述' }}</p>
-
                                 <!-- 底部按钮区域 -->
                                 <div class="resource-actions">
                                     <el-button type="text" @click.stop="viewDetails(resource)" size="small">查看详情</el-button>
@@ -238,7 +235,8 @@
                             level: material.examType,
                             resourceType: material.materialType,
                             previewImage: material.previewUrl || defaultCoverImage,
-                            price: material.price
+                            price: material.price,
+                            url: material.url
                         };
                         console.log('映射后的资源数据:', mappedResource);
                         return mappedResource;

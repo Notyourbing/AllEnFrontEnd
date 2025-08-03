@@ -110,8 +110,10 @@
                     localStorage.setItem('username', data.userName)
 
                     ElMessage.success(data.message || '登录成功')
-                    
 
+                    console.log(data.id);
+                    const res = await api.get('/api/paying/user-reinstate', { params: { userId: data.id } });
+                    data.category = res.data.coin;
 
                     if (data.category === 'admin') {
                         router.push('/admin')
