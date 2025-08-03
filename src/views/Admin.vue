@@ -153,13 +153,6 @@
     {{ formatDate(scope.row.dateOfBirth) }}
   </template>
 </el-table-column>
-<el-table-column label="状态" width="80" align="center" header-align="center">
-  <template #default="scope">
-    <el-tag :type="scope.row.active ? 'success' : 'danger'">
-      {{ scope.row.active ? '登录' : '未登录' }}
-    </el-tag>
-  </template>
-</el-table-column>
 <el-table-column label="操作" width="150" align="center" header-align="center">
   <template #default="scope">
     <el-button size="small" @click="handleEditUser(scope.row)">编辑</el-button>
@@ -186,14 +179,50 @@
               />
             </div>
             
-            <el-dialog 
-              v-model="editDialogVisible" 
-              title="编辑用户" 
-              width="500px"
-            >
-              <!-- 编辑用户表单保持不变 -->
-            </el-dialog>
-          </div>
+            <!-- 编辑用户对话框 -->
+              <el-dialog 
+                v-model="editDialogVisible" 
+                title="编辑用户信息" 
+                width="500px"
+                class="edit-dialog"
+              >
+                <div class="form-header">
+                  <div class="user-avatar">
+                    <i class="el-icon-user-solid"></i>
+                  </div>
+                  <h3>{{ editingUser.userName || '用户' }}</h3>
+                  <div class="user-id">ID: {{ editingUser.id }}</div>
+                </div>
+                
+                <el-form 
+                  :model="editingUser" 
+                  label-width="80px"
+                  class="user-form"
+                >
+                  <el-form-item label="用户名">
+                    <el-input v-model="editingUser.userName" placeholder="请输入用户名"></el-input>
+                  </el-form-item>
+                  
+                  <el-form-item label="电子邮箱">
+                    <el-input v-model="editingUser.email" placeholder="请输入电子邮箱" type="email"></el-input>
+                  </el-form-item>
+                  
+                  <el-form-item label="用户角色">
+                    <el-select v-model="editingUser.category" placeholder="请选择用户角色">
+                      <el-option label="普通用户" value="user"></el-option>
+                      <el-option label="管理员" value="admin"></el-option>
+                    </el-select>
+                  </el-form-item>
+                </el-form>
+                
+                <template #footer>
+                  <div class="form-footer">
+                    <el-button @click="editDialogVisible = false">取消</el-button>
+                    <el-button type="primary" @click="saveUser" :loading="savingUser">保存修改</el-button>
+                  </div>
+                </template>
+              </el-dialog>
+            </div>
           
           <!-- 课程管理视图 -->
           <div v-if="currentView === 'materials'" class="materials-view">
@@ -243,8 +272,8 @@
 </el-table-column>
 <el-table-column label="状态" width="100" align="center" header-align="center">
   <template #default="scope">
-    <el-tag :type="scope.row.isActive ? 'success' : 'danger'">
-      {{ scope.row.isActive ? '已上架' : '已下架' }}
+    <el-tag :type="scope.row.isActive===1 ? 'success' : 'danger'">
+      {{ scope.row.isActive===1 ? '已上架' : '已下架' }}
     </el-tag>
   </template>
 </el-table-column>
@@ -252,10 +281,10 @@
   <template #default="scope">
     <el-button 
       size="small" 
-      :type="scope.row.isActive ? 'warning' : 'success'" 
+      :type="scope.row.isActive===1 ? 'warning' : 'success'" 
       @click="toggleMaterialStatus(scope.row)"
     >
-      {{ scope.row.isActive ? '下架' : '上架' }}
+      {{ scope.row.isActive===1 ? '下架' : '上架' }}
     </el-button>
     <el-button 
       size="small" 
@@ -318,9 +347,10 @@
           <div class="form-group">
             <el-form-item label="技能类型" prop="skillType">
               <el-select v-model="newMaterial.skillType" placeholder="请选择技能类型">
-                <el-option label="CET-4" value="CET-4"></el-option>
-                <el-option label="CET-6" value="CET-6"></el-option>
-                <el-option label="考研英语" value="考研英语"></el-option>
+                <el-option label="听力" value="听力"></el-option>
+                <el-option label="阅读" value="阅读"></el-option>
+                <el-option label="口语" value="口语"></el-option>
+                <el-option label="写作" value="写作"></el-option>
               </el-select>
             </el-form-item>
           </div>
@@ -330,9 +360,9 @@
           <div class="form-group">
             <el-form-item label="考试类型" prop="examType">
               <el-select v-model="newMaterial.examType" placeholder="请选择考试类型">
-                <el-option label="初级" value="初级"></el-option>
-                <el-option label="中级" value="中级"></el-option>
-                <el-option label="高级" value="高级"></el-option>
+                <el-option label="CET-4" value="CET-4"></el-option>
+                <el-option label="CET-6" value="CET-6"></el-option>
+                <el-option label="托福" value="托福"></el-option>
               </el-select>
             </el-form-item>
           </div>
@@ -415,14 +445,6 @@
     </el-button>
   </div>
 </el-form-item>
-        
-        <el-form-item label="上架状态" prop="isActive">
-          <el-switch
-            v-model="newMaterial.isActive"
-            active-text="立即上架"
-            inactive-text="暂不上架"
-          ></el-switch>
-        </el-form-item>
       </el-form>
       
       <template #footer>
@@ -588,7 +610,6 @@ const saveUser = async () => {
       UserName: editingUser.value.userName,
       Email: editingUser.value.email,
       Category: editingUser.value.category,
-      IsActive: editingUser.value.active ? 1 : 0
     };
     
     await axios.put(
@@ -608,7 +629,6 @@ const saveUser = async () => {
     if (index !== -1) {
       userData.value[index] = {
         ...editingUser.value,
-        // 保持active字段的布尔值
       }
     }
     
@@ -680,10 +700,7 @@ const fetchMaterials = async () => {
       params,
     })
     
-    materialData.value = response.data.map(material => ({
-      ...material,
-      isActive: material.IsActive === true
-    }))
+    materialData.value = response.data
     
     // 更新分页总数
     materialPagination.value.total = materialData.value.length
@@ -701,8 +718,8 @@ const fetchMaterials = async () => {
 // 切换课程状态（上架/下架）
 const toggleMaterialStatus = async (material) => {
   try {
-    const newStatus = !material.isActive
-    const action = newStatus ? '上架' : '下架'
+    const newStatus = material.isActive === 1 ? 0 : 1;
+    const action = newStatus === 1 ? '上架' : '下架'
     
     await ElMessageBox.confirm(
       `确定要${action}课程 "${material.description}" 吗?`,
@@ -715,16 +732,10 @@ const toggleMaterialStatus = async (material) => {
     )
     
     // 调用后端接口更新状态
-    await axios.patch(`${MATERIALS_API}/${material.id}/status`, {
-      IsActive: newStatus
-    }, {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('token')}`
-      }
-    })
+    await axios.patch(`${MATERIALS_API}/${material.id}/status`, )
     
     // 更新本地状态
-    material.isActive = newStatus
+    material.IsActive = newStatus
     ElMessage.success(`课程已${action}`)
   } catch (error) {
     if (error !== 'cancel') {
@@ -775,7 +786,7 @@ const newMaterial = ref({
   price: null,
   description: '',
   file: null,
-  isActive: true,
+  IsActive: true,
   url: '' ,
   previewImageUrl: ''
 })
@@ -870,7 +881,7 @@ const openUploadDialog = () => {
     ExamType: newMaterial.value.examType,
     Price: newMaterial.value.price,
     Description: newMaterial.value.description,
-    IsActive: newMaterial.value.isActive ? true : false
+    IsActive: 1
   }
 }
 
@@ -912,7 +923,7 @@ const beforeFileUpload = (file) => {
     ExamType: newMaterial.value.examType,
     Price: newMaterial.value.price,
     Description: newMaterial.value.description,
-    IsActive: newMaterial.value.isActive ? true : false
+    IsActive: true
   }
   
   return true;
@@ -966,9 +977,9 @@ const submitMaterialForm = async () => {
     formData.append('ExamType', newMaterial.value.examType);
     formData.append('Price', newMaterial.value.price);
     formData.append('Description', newMaterial.value.description);
-    formData.append('fileUrl', newMaterial.value.url);  // 使用 fileUrl 字段
+    formData.append('fileUrl', newMaterial.value.url);  
     formData.append('PreviewUrl', newMaterial.value.previewImageUrl || '');
-    formData.append('IsActive', newMaterial.value.isActive);
+    formData.append('IsActive', true);
     
     // 调用创建课程接口
     const response = await axios.post(`${MATERIALS_API}/upload`, formData, {
@@ -981,7 +992,7 @@ const submitMaterialForm = async () => {
     // 添加到本地列表
     materialData.value.unshift({
       ...response.data,
-      isActive: response.data.IsActive === true
+      isActive: response.data.IsActive === 1 || response.data.IsActive === true
     })
     
     ElMessage.success('课程上传成功!')
@@ -1025,7 +1036,7 @@ const uploadMaterial = async () => {
     formData.append('ExamType', newMaterial.value.examType)
     formData.append('Price', newMaterial.value.price)
     formData.append('Description', newMaterial.value.description)
-    formData.append('IsActive', newMaterial.value.isActive ? true : false)
+    formData.append('IsActive', true)
     formData.append('file', newMaterial.value.file)
     
     // 调用上传接口
@@ -1039,7 +1050,7 @@ const uploadMaterial = async () => {
     // 添加到本地列表
     materialData.value.unshift({
       ...response.data,
-      isActive: response.data.IsActive === true
+      isActive: response.data.IsActive === 1 || response.data.IsActive === true
     })
     
     ElMessage.success('课程上传成功')
