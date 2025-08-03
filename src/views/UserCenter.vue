@@ -60,7 +60,8 @@
 
     import { ref, onMounted, watch } from 'vue'
     import { useRoute, useRouter } from 'vue-router' // 引入 router
-    import { getCoinBalance } from '@/api'; // 引入API
+    import { getCoinBalance } from '@/api';
+    import api from '../utils/axios'
 
     const editing = ref(false)
     const route = useRoute()
@@ -122,13 +123,23 @@
                 coins: 0, // 先设为0，后面异步获取
                 avatarUrl: data.avatarUrl || ''
             }
-            // 新增：获取虚拟币余额
+
+            // 获取虚拟币余额
             try {
-                const res = await getCoinBalance(user.value.Id);
+                const res = await api.get('/api/paying/coin-balance', { params: { userId: user.value.Id } });
                 user.value.coins = res.data.coin;
             } catch (e) {
                 user.value.coins = 0;
             }
+
+            // 获取用户类型
+            try {
+                const response = await api.get('/api/paying/category', { params: { userId: user.value.Id } });
+                user.value.Category = response.data.category;
+            } catch (e) {
+                console.error('获取用户类型失败：', e);
+            }
+
             if(user.value.username===undefined)
             router.push('/')
         }

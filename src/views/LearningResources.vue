@@ -10,7 +10,7 @@
             <!-- 筛选区域 -->
             <el-card class="filter-card" shadow="hover">
                 <div class="filter-section" style="display: flex; justify-content: space-between; align-items: center;">
-                    <el-select v-model="filters.speakingListening" placeholder="选择听说" clearable>
+                    <el-select v-model="filters.speakingListening" placeholder="选择技能类型" clearable>
                         <el-option label="听力" value="listening"></el-option>
                         <el-option label="口语" value="speaking"></el-option>
                         <el-option label="阅读" value="reading"></el-option>
@@ -20,11 +20,11 @@
                     <el-select v-model="filters.examLevel" placeholder="选择考试层次" clearable>
                         <el-option label="四级" value="CET-4"></el-option>
                         <el-option label="六级" value="CET-6"></el-option>
-                        <el-option label="托福" value="TOEFL"></el-option>
+                        <el-option label="考研英语" value="考研英语"></el-option>
                     </el-select>
 
                     <el-select v-model="filters.resourceType" placeholder="选择资料类型" clearable>
-                        <el-option label="文档" value="document"></el-option>
+                        <el-option label="文章" value="document"></el-option>
                         <el-option label="视频" value="video"></el-option>
                     </el-select>
                 </div>
@@ -63,11 +63,12 @@
                                             {{
                         resource.type === 'listening' ? '听力' :
                         resource.type === 'speaking' ? '口语' :
+                        resource.type === 'speaking' ? '写作' :
                         resource.type === 'reading' ? '阅读' : '其他'
                                             }}
                                         </el-tag>
                                         <el-tag size="small" type="info">
-                                            {{ resource.resourceType === 'document' ? '文档' : '视频' }}
+                                            {{ resource.resourceType === 'document' ? '文章' : '视频' }}
                                         </el-tag>
                                     </div>
                                     <div class="resource-price">
@@ -98,7 +99,7 @@
                 </template>
                 <div>
                     <p>{{ detailsResource.description }}</p>
-                    <p><strong>资源类型：</strong>{{ detailsResource.resourceType === 'document' ? '文档' : '视频' }}</p>
+                    <p><strong>资源类型：</strong>{{ detailsResource.resourceType === 'document' ? '文章' : '视频' }}</p>
                     <p><strong>考试层次：</strong>{{ detailsResource.level }}</p>
                     <p><strong>价格：</strong>{{ detailsResource.price || 0 }} 虚拟币</p>
                 </div>
@@ -129,12 +130,6 @@
                         <span class="balance-value">{{ userCoins }} 虚拟币</span>
                     </div>
                     
-                    <div class="purchase-summary">
-                        <div class="summary-item">
-                            <span>购买后余额：</span>
-                            <span class="remaining-coins">{{ userCoins - purchaseResource.price }} 虚拟币</span>
-                        </div>
-                    </div>
                 </div>
                 <template #footer>
                     <el-button @click="showPurchaseDialog = false">取消</el-button>
@@ -231,17 +226,23 @@
                     const response = await getAvailableMaterials();
                     const materials = response.data.materials;
                     
+                    console.log('从后端获取的原始数据:', materials);
+                    
                     // 转换数据格式以匹配前端显示需求
-                    resources.value = materials.map((material: any) => ({
-                        id: material.id,
-                        title: material.description || '未命名资源',
-                        description: material.description || '暂无描述',
-                        type: material.skillType,
-                        level: material.examType,
-                        resourceType: material.materialType,
-                        previewImage: material.previewUrl || defaultCoverImage,
-                        price: material.price
-                    }));
+                    resources.value = materials.map((material: any) => {
+                        const mappedResource = {
+                            id: material.id,
+                            title: material.description || '未命名资源',
+                            description: material.description || '暂无描述',
+                            type: material.skillType,
+                            level: material.examType,
+                            resourceType: material.materialType,
+                            previewImage: material.previewUrl || defaultCoverImage,
+                            price: material.price
+                        };
+                        console.log('映射后的资源数据:', mappedResource);
+                        return mappedResource;
+                    });
                 } catch (error: any) {
                     console.error('获取资源列表失败:', error);
                     ElMessage.error('获取资源列表失败');
@@ -250,8 +251,28 @@
 
             // 查看详情的处理
             const viewDetails = (resource: any) => {
-                detailsResource.value = resource;
-                showDetailsDialog.value = true;
+                console.log('点击查看详情，资源信息:', resource);
+                console.log('资源类型:', resource.resourceType);
+                
+                // 根据资源类型跳转到相应的详情页面
+                if (resource.resourceType === '视频' || resource.resourceType === 'video') {
+                    console.log('跳转到视频详情页面');
+                    router.push({
+                        name: 'ResourcesVideo',
+                        query: { resourceData: JSON.stringify(resource) }
+                    });
+                } else if (resource.resourceType === 'document' || resource.resourceType === '文章') {
+                    console.log('跳转到文章详情页面');
+                    router.push({
+                        name: 'ResourcesDocument',
+                        query: { resourceData: JSON.stringify(resource) }
+                    });
+                } else {
+                    console.log('资源类型不明确，显示弹窗');
+                    // 如果资源类型不明确，显示弹窗
+                    detailsResource.value = resource;
+                    showDetailsDialog.value = true;
+                }
             };
 
             // 处理购买

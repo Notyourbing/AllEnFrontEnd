@@ -16,7 +16,7 @@ import {
 
 // 创建 Axios 实例，设置基础 URL
 const apiClient: AxiosInstance = axios.create({
-    baseURL: '/api', // 将 this URL 替换为你的后端 API 地址
+    baseURL: '/api', 
     headers: {
         'Content-Type': 'application/json'
     }
