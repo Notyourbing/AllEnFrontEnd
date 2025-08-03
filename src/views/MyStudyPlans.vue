@@ -257,6 +257,8 @@ export default {
   max-width: 1200px;
   margin: 0 auto;
   padding: 20px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .page-header {
@@ -412,7 +414,18 @@ export default {
 }
 
 /* 响应式设计 */
+@media (max-width: 1200px) {
+  .my-study-plans {
+    max-width: 100%;
+    padding: 15px;
+  }
+}
+
 @media (max-width: 768px) {
+  .my-study-plans {
+    padding: 10px;
+  }
+  
   .header-left,
   .header-right {
     flex: 0 0 auto;
@@ -430,6 +443,27 @@ export default {
   .back-button {
     padding: 6px 8px;
     font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .my-study-plans {
+    padding: 8px;
+  }
+  
+  .page-header {
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+  }
+  
+  .header-left,
+  .header-right {
+    flex: none;
+  }
+  
+  .header-center {
+    order: -1;
   }
 }
 </style>
