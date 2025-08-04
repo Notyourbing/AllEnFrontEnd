@@ -8,7 +8,7 @@
                     <div class="document-cover">
                         <img :src="resource.previewImage || defaultCoverImage"
                              alt="预览图"
-                             @error="e => { e.currentTarget.src = defaultCoverImage }" />
+                             @error="(e: any) => { e.currentTarget.src = defaultCoverImage }" />
                     </div>
                     <!-- 资源信息 -->
                     <div class="resource-meta">
@@ -44,17 +44,62 @@
 
         <!-- 底部按钮区域 -->
         <div class="footer-actions">
-            <el-button type="primary" @click="handlePurchase">购买资源</el-button>
+            <el-button 
+                v-if="isPurchased"
+                type="success" 
+                disabled>
+                已购买
+            </el-button>
+            <el-button 
+                v-else
+                type="primary" 
+                @click="handlePurchase">
+                购买资源
+            </el-button>
             <el-button @click="goBack">返回</el-button>
         </div>
+
+        <!-- 购买确认弹窗 -->
+        <el-dialog
+            title="确认购买"
+            v-model="showPurchaseDialog"
+            width="500px"
+            class="purchase-dialog">
+            <div class="purchase-content">
+                <div class="resource-info-purchase">
+                    <h3>{{ purchaseResource.title }}</h3>
+                    <p class="resource-description">{{ purchaseResource.description }}</p>
+                    <div class="price-info">
+                        <span class="price-label">价格：</span>
+                        <span class="price-value">{{ purchaseResource.price }} 虚拟币</span>
+                    </div>
+                </div>
+                
+                <div class="user-balance">
+                    <span class="balance-label">您的余额：</span>
+                    <span class="balance-value">{{ userCoins }} 虚拟币</span>
+                </div>
+                
+            </div>
+            <template #footer>
+                <el-button @click="showPurchaseDialog = false">取消</el-button>
+                <el-button 
+                    type="primary" 
+                    @click="confirmPurchase"
+                    :disabled="userCoins < purchaseResource.price">
+                    {{ userCoins < purchaseResource.price ? '余额不足' : '确认购买' }}
+                </el-button>
+            </template>
+        </el-dialog>
     </div>
 </template>
 
 <script lang="ts">
-    import { defineComponent, ref } from 'vue';
+    import { defineComponent, ref, onMounted } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
     import { ElMessage } from 'element-plus';
     import PdfPreview from '@/components/PdfPreviewer.vue';
+    import { getCoinBalance, purchaseMaterial, checkMaterialInInventory } from '@/api';
 
     export default defineComponent({
         name: 'ResourcesDocument',
@@ -68,6 +113,18 @@
             const defaultCoverImage = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlq4b9QpuZJYMIq_Z8gksyR-NtNf19aF9isw&s";
 
             const resource = ref(JSON.parse(route.query.resourceData as string || '{}'));
+
+            // 购买相关状态
+            const showPurchaseDialog = ref(false);
+            const purchaseResource = ref<any>({});
+            const userCoins = ref(0);
+            const user = ref({
+                Id: '',
+                coins: 0
+            });
+
+            // 用户是否已购买当前资源
+            const isPurchased = ref(false);
 
             const formatType = (type: string) => {
                 const map: Record<string, string> = {
@@ -83,16 +140,89 @@
                 router.push('/learningresources');
             };
 
-            const handlePurchase = () => {
-                ElMessage.success(`已购买文档资源: ${resource.value.title}`);
+            // 获取用户信息和虚拟币余额
+            const fetchUserInfo = async () => {
+                try {
+                    const userData = localStorage.getItem('user');
+                    if (userData) {
+                        const parsedUser = JSON.parse(userData);
+                        user.value.Id = parsedUser.Id;
+                        
+                        // 获取虚拟币余额
+                        const response = await getCoinBalance(user.value.Id);
+                        userCoins.value = response.data.coin;
+
+                        // 检查用户是否已购买当前资源
+                        await checkPurchaseStatus();
+                    }
+                } catch (error: any) {
+                    console.error('获取用户信息失败:', error);
+                    ElMessage.error('获取用户信息失败');
+                }
             };
+
+            // 检查用户是否已购买当前资源
+            const checkPurchaseStatus = async () => {
+                try {
+                    if (!user.value.Id || !resource.value.id) return;
+                    
+                    const response = await checkMaterialInInventory(user.value.Id, resource.value.id);
+                    isPurchased.value = response.data.isInInventory;
+                } catch (error: any) {
+                    console.error('检查购买状态失败:', error);
+                }
+            };
+
+            const handlePurchase = () => {
+                console.log('点击购买按钮:', resource.value);
+                purchaseResource.value = resource.value;
+                showPurchaseDialog.value = true;
+            };
+
+            // 确认购买
+            const confirmPurchase = async () => {
+                try {
+                    console.log('发送购买请求:', {
+                        userId: user.value.Id,
+                        materialId: purchaseResource.value.id,
+                        resource: purchaseResource.value
+                    });
+                    
+                    const response = await purchaseMaterial(user.value.Id, purchaseResource.value.id);
+                    
+                    if (response.data.message) {
+                        ElMessage.success(response.data.message);
+                        // 更新用户虚拟币余额
+                        userCoins.value = response.data.remainingCoins;
+                        // 更新购买状态
+                        isPurchased.value = true;
+                        showPurchaseDialog.value = false;
+                    }
+                } catch (error: any) {
+                    console.error('购买失败:', error);
+                    if (error.response?.data?.message) {
+                        ElMessage.error(error.response.data.message);
+                    } else {
+                        ElMessage.error('购买失败，请稍后重试');
+                    }
+                }
+            };
+
+            onMounted(() => {
+                fetchUserInfo();
+            });
 
             return {
                 resource,
                 defaultCoverImage,
                 formatType,
                 goBack,
-                handlePurchase
+                handlePurchase,
+                confirmPurchase,
+                showPurchaseDialog,
+                purchaseResource,
+                userCoins,
+                isPurchased
             };
         }
     });
@@ -246,5 +376,100 @@
                 margin: 5px 0;
                 width: 100%;
             }
+    }
+
+    /* 购买弹窗样式 */
+    .purchase-dialog .el-dialog {
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    }
+
+    .purchase-dialog .el-dialog__body {
+        padding: 30px;
+        background: #ffffff;
+    }
+
+    .purchase-dialog .el-dialog__header {
+        padding: 20px 30px 0 30px;
+        background: #ffffff;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .purchase-dialog .el-dialog__footer {
+        padding: 20px 30px 30px 30px;
+        background: #ffffff;
+        border-top: 1px solid #f0f0f0;
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+    }
+
+    .purchase-dialog .el-dialog__footer .el-button {
+        min-width: 80px;
+        height: 40px;
+        font-size: 14px;
+        border-radius: 6px;
+    }
+
+    .purchase-content {
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+        padding: 10px 0;
+    }
+
+    .resource-info-purchase h3 {
+        margin: 0 0 15px 0;
+        color: #333;
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    .resource-description {
+        color: #666;
+        margin: 0 0 20px 0;
+        line-height: 1.6;
+        font-size: 15px;
+    }
+
+    .price-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 5px;
+    }
+
+    .price-label {
+        color: #666;
+        font-size: 14px;
+    }
+
+    .price-value {
+        color: #ff66b3;
+        font-weight: bold;
+        font-size: 18px;
+    }
+
+    .user-balance {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 15px;
+        background-color: #f5f7fa;
+        border-radius: 8px;
+        border: 1px solid #e4e7ed;
+    }
+
+    .balance-label {
+        color: #666;
+        font-size: 14px;
+    }
+
+    .balance-value {
+        color: #409EFF;
+        font-weight: bold;
+        font-size: 18px;
     }
 </style>

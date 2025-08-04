@@ -12,9 +12,14 @@
                             <h2>{{ user.username }}</h2>
                         </div>
                         <p class="level-badge"><strong>等级：</strong>Lv.{{ user.level }}</p>
-                        <el-button type="primary" class="coins-button" plain @click="goToPayingPage">
-                            <strong>虚拟币：</strong>{{ user.coins }} 💰
-                        </el-button>
+                        <div class="coins-section">
+                            <el-button type="primary" class="coins-button" plain>
+                                <strong>虚拟币：</strong>{{ user.coins }} 💰
+                            </el-button>
+                            <el-button type="primary" @click="handleSignIn" class="signin-button">
+                                每日签到
+                            </el-button>
+                        </div>
                     </div>
 
                     <div class="document-row">
@@ -60,8 +65,9 @@
 
     import { ref, onMounted, watch } from 'vue'
     import { useRoute, useRouter } from 'vue-router' // 引入 router
-    import { getCoinBalance } from '@/api';
+    import { getCoinBalance, dailySignIn } from '@/api';
     import api from '../utils/axios'
+    import { ElMessage } from 'element-plus'
 
     const editing = ref(false)
     const route = useRoute()
@@ -191,10 +197,22 @@
         router.push('/')
     }
 
-    // 点击虚拟币按钮跳转
-    function goToPayingPage() {
-        router.push('/paying');
+    // 签到功能
+    async function handleSignIn() {
+        if (!user.value.Id) return;
+        try {
+            const res = await dailySignIn(user.value.Id);
+            if (res.data && res.data.message) {
+                ElMessage.success(res.data.message);
+                // 更新虚拟币余额
+                const coinRes = await api.get('/api/paying/coin-balance', { params: { userId: user.value.Id } });
+                user.value.coins = coinRes.data.coin;
+            }
+        } catch (e) {
+            ElMessage.error('签到失败，今日已签到');
+        }
     }
+    
     function goToMyFriends() {
         router.push('/user/friends')
     }
@@ -247,18 +265,43 @@
         flex-shrink: 0;
     }
 
-    /* 虚拟币按钮 */
+    /* 虚拟币区域 */
+    .coins-section {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+    }
+
     .coins-button {
         font-size: 14px;
         white-space: nowrap;
         flex-shrink: 0;
+        border-radius: 6px;
+        padding: 4px 12px;
     }
 
-        .coins-button:hover {
-            background-color: #ff66b3;
-            color: white;
-            border-color: #ff66b3;
-        }
+    .coins-button:hover {
+        background-color: #ff66b3;
+        color: white;
+        border-color: #ff66b3;
+    }
+
+    .signin-button {
+        font-size: 14px;
+        padding: 6px 16px;
+        border-radius: 6px;
+        background-color: #409EFF;
+        border-color: #409EFF;
+        color: white;
+        transition: all 0.3s;
+        height: 32px;
+    }
+
+    .signin-button:hover {
+        background-color: #66b1ff;
+        border-color: #66b1ff;
+    }
 
     .document-row {
         display: flex;
