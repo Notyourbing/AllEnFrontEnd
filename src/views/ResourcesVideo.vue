@@ -70,10 +70,10 @@
 
             const formatType = (type: string) => {
                 const map: Record<string, string> = {
-                    listening: '听力',
-                    speaking: '口语',
-                    reading: '阅读',
-                    writing: '写作'
+                    '听力': '听力',
+                    '口语': '口语',
+                    '阅读': '阅读',
+                    '写作': '写作'
                 };
                 return map[type] || '其他';
             };

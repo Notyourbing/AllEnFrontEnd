@@ -22,6 +22,8 @@ import CustomStudyPlan from '../views/CustomStudyPlan.vue'
 import MyStudyPlans from '../views/MyStudyPlans.vue' 
 import StudyPlansView from '../views/StudyPlansView.vue' 
 import AddNewStudyPlan from '../views/AddNewStudyPlan.vue';
+import ResourcesVideoOwn from '../views/ResourcesVideoOwn.vue';
+import ResourcesDocumentOwn from '../views/ResourcesDocumentOwn.vue';
 import { timePickerDefaultProps } from 'element-plus';
 
 const routes: Array<RouteRecordRaw> = [
@@ -105,6 +107,16 @@ const routes: Array<RouteRecordRaw> = [
         path: '/learningresources/document',
         name: 'ResourcesDocument',
         component: ResourcesDocument
+    },
+    {
+        path: '/user/resources/video',
+        name: 'ResourcesVideoOwn',
+        component: ResourcesVideoOwn
+    },
+    {
+        path: '/user/resources/document',
+        name: 'ResourcesDocumentOwn',
+        component: ResourcesDocumentOwn
     },
   {
     path: '/study-plans',

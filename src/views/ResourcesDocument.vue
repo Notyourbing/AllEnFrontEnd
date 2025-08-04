@@ -16,11 +16,8 @@
 
                         <div class="meta-tags">
                             <el-tag type="success">{{ formatType(resource.type) }}</el-tag>
-                            <el-tag type="info">视频</el-tag>
+                            <el-tag type="info">文章</el-tag>
                             <el-tag type="warning">{{ resource.level }}</el-tag>
-                        </div>
-                        <div class="price-wrapper">
-                            <span class="price">¥{{ resource.price }}</span>
                         </div>
                         <div class="description">
                             <h3>课程描述</h3>
@@ -42,9 +39,8 @@
             </div>
         </div>
 
-        <!-- 底部按钮区域 -->
+        <!-- 底部按钮区域 (仅保留返回按钮) -->
         <div class="footer-actions">
-            <el-button type="primary" @click="handlePurchase">购买资源</el-button>
             <el-button @click="goBack">返回</el-button>
         </div>
     </div>
@@ -53,7 +49,6 @@
 <script lang="ts">
     import { defineComponent, ref } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
-    import { ElMessage } from 'element-plus';
     import PdfPreview from '@/components/PdfPreviewer.vue';
 
     export default defineComponent({
@@ -71,28 +66,23 @@
 
             const formatType = (type: string) => {
                 const map: Record<string, string> = {
-                    'listening': '听力',
-                    'speaking': '口语',
-                    'reading': '阅读',
-                    'writing': '写作'
+                    '听力': '听力',
+                    '口语': '口语',
+                    '阅读': '阅读',
+                    '写作': '写作'
                 };
                 return map[type] || '其他';
             };
 
             const goBack = () => {
-                router.push('/learningresources');
-            };
-
-            const handlePurchase = () => {
-                ElMessage.success(`已购买文档资源: ${resource.value.title}`);
+                router.push('/user/resources');
             };
 
             return {
                 resource,
                 defaultCoverImage,
                 formatType,
-                goBack,
-                handlePurchase
+                goBack
             };
         }
     });
@@ -160,17 +150,6 @@
         margin-bottom: 10px;
     }
 
-    .price-wrapper {
-        text-align: center;
-        margin-top: 10px;
-    }
-
-    .price {
-        font-size: 18px;
-        font-weight: bold;
-        color: #ff66b3;
-    }
-
     .description {
         margin: 25px 0;
     }
@@ -202,23 +181,12 @@
         overflow-y: auto;
     }
 
-    .no-preview {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 100%;
-    }
-
     .footer-actions {
         margin-top: 20px;
         text-align: center;
         padding: 20px 0;
         border-top: 1px solid #eee;
     }
-
-        .footer-actions .el-button {
-            margin: 0 10px;
-        }
 
     @media (max-width: 992px) {
         .detail-container {
