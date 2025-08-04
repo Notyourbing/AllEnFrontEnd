@@ -66,6 +66,8 @@
                 :percentage="calculateProgress(plan)" 
                 :status="getProgressStatus(calculateProgress(plan))" 
                 text-inside
+                :stroke-width="20"
+                :text-color="'#000000'" 
               />
               
               <div class="actions">
@@ -88,6 +90,75 @@
       </el-empty>
     </div>
   </div>
+  <el-dialog 
+    v-model="dialogVisible" 
+    :title="selectedPlan ? `${selectedPlan.planTitle || '未命名计划'} #${selectedPlan.planId}` : '学习计划详情'"
+    width="50%"
+  >
+    <div v-if="selectedPlan" class="plan-detail">
+      <div class="plan-header">
+        <div class="plan-icon" :style="{ backgroundColor: getPlanColor(selectedPlan) + '20', color: getPlanColor(selectedPlan) }">
+          <i class="fas fa-book"></i>
+        </div>
+        <div class="plan-meta">
+          <p><strong>计划类型:</strong> {{ getPlanType(selectedPlan) }}</p>
+          <p><strong>开始日期:</strong> {{ formatDate(selectedPlan.startDate) }}</p>
+          <p><strong>持续时间:</strong> {{ selectedPlan.duration }}天</p>
+          <p><strong>单词目标:</strong> {{ selectedPlan.wordCount }}</p>
+          <p><strong>文章目标:</strong> {{ selectedPlan.articleCount }}</p>
+          <p><strong>口语目标:</strong> {{ selectedPlan.oralTime }}分钟</p>
+        </div>
+      </div>
+      
+      <el-divider />
+      
+      <div class="plan-progress">
+        <p><strong>当前进度:</strong></p>
+        <div class="progress-item">
+          <span>单词: {{ selectedPlan.learnedWordCount }}/{{ selectedPlan.wordCount }}</span>
+          <el-progress 
+            :percentage="Math.round((selectedPlan.learnedWordCount / selectedPlan.wordCount) * 100)" 
+            :status="getProgressStatus(Math.round((selectedPlan.learnedWordCount / selectedPlan.wordCount) * 100))" 
+          />
+        </div>
+        <div class="progress-item">
+          <span>文章: {{ selectedPlan.learnedArticleCount }}/{{ selectedPlan.articleCount }}</span>
+          <el-progress 
+            :percentage="Math.round((selectedPlan.learnedArticleCount / selectedPlan.articleCount) * 100)" 
+            :status="getProgressStatus(Math.round((selectedPlan.learnedArticleCount / selectedPlan.articleCount) * 100))" 
+          />
+        </div>
+        <div class="progress-item">
+          <span>听力: {{ selectedPlan.listeningTime }}/{{ selectedPlan.duration }}分钟</span>
+          <el-progress 
+            :percentage="Math.round((selectedPlan.listeningTime / selectedPlan.duration) * 100)" 
+            :status="getProgressStatus(Math.round((selectedPlan.listeningTime / selectedPlan.duration) * 100))" 
+          />
+        </div>
+        <div class="progress-item">
+          <span>口语: {{ selectedPlan.learnedOralTime }}/{{ selectedPlan.oralTime }}分钟</span>
+          <el-progress 
+            :percentage="Math.round((selectedPlan.learnedOralTime / selectedPlan.oralTime) * 100)" 
+            :status="getProgressStatus(Math.round((selectedPlan.learnedOralTime / selectedPlan.oralTime) * 100))" 
+          />
+        </div>
+        <div class="progress-total">
+          <p><strong>总体进度:</strong></p>
+          <el-progress 
+            :percentage="calculateProgress(selectedPlan)" 
+            :status="getProgressStatus(calculateProgress(selectedPlan))" 
+            :stroke-width="16" 
+            text-inside
+          />
+        </div>
+      </div>
+    </div>
+    
+    <template #footer>
+      <el-button @click="dialogVisible = false">关闭</el-button>
+      <el-button type="danger" @click="handleDeletePlan">删除计划</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script>
@@ -108,6 +179,8 @@ export default {
     const loading = ref(true);
     const studyPlans = ref([]);
     const userId = ref('');
+    const dialogVisible = ref(false);
+    const selectedPlan = ref(null);
 
     const getUserId = () => {
       const userData = localStorage.getItem('user');
@@ -129,7 +202,6 @@ export default {
         });
 
         if (!response.ok) {
-          // 尝试获取更详细的错误信息
           const errorData = await response.json().catch(() => null);
           const errorMsg = errorData?.title || errorData?.message || '获取学习计划详情失败';
           throw new Error(`${errorMsg} (状态码: ${response.status})`);
@@ -192,10 +264,8 @@ export default {
     };
 
     const handleViewDetails = (plan) => {
-      router.push({ 
-        name: 'StudyPlanDetail', 
-        params: { planId: plan.planId } 
-      });
+      selectedPlan.value = plan;
+      dialogVisible.value = true;
     };
 
     const handleDeletePlan = async (plan) => {
@@ -246,7 +316,9 @@ export default {
       calculateProgress,
       getPlanType,
       getPlanColor,
-      formatDate
+      formatDate,
+      dialogVisible,
+      selectedPlan
     };
   }
 };
