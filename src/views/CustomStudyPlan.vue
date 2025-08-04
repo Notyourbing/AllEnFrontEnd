@@ -215,6 +215,26 @@ export default {
         }
         
         const result = await response.json();
+
+        // Call the second API to associate user with the plan
+        const userStudyPlanData = {
+          userId: userId.value,
+          planId: result.id, // Assuming the plan ID is in result.id
+          startDate: new Date(form.startDate).toISOString()
+        };
+
+        const userPlanResponse = await fetch('https://localhost:7071/api/UserStudyPlan', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(userStudyPlanData)
+        });
+
+        if (!userPlanResponse.ok) {
+          throw new Error('关联用户学习计划失败');
+        }
+
         emit('save', result);
         emit('update:visible', false);
         ElMessage.success('计划保存成功');
@@ -224,12 +244,12 @@ export default {
         loading.value = false;
       }
     };
-    
+
     return {
       formRef,
+      loading,
       form,
       rules,
-      loading,
       handleSubmit
     };
   }
