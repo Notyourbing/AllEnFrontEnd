@@ -79,7 +79,20 @@
                                 <!-- 底部按钮区域 -->
                                 <div class="resource-actions">
                                     <el-button type="text" @click.stop="viewDetails(resource)" size="small">查看详情</el-button>
-                                    <el-button type="primary" @click.stop="handlePurchase(resource)" size="small">购买</el-button>
+                                    <el-button 
+                                        v-if="purchasedMaterialIds.has(resource.id)"
+                                        type="success" 
+                                        size="small" 
+                                        disabled>
+                                        已购买
+                                    </el-button>
+                                    <el-button 
+                                        v-else
+                                        type="primary" 
+                                        @click.stop="handlePurchase(resource)" 
+                                        size="small">
+                                        购买
+                                    </el-button>
                                 </div>
                             </div>
                         </el-card>
@@ -102,7 +115,18 @@
                 </div>
                 <template #footer>
                     <el-button @click="showDetailsDialog = false">关闭</el-button>
-                    <el-button type="primary" @click="handlePurchase(detailsResource)">购买</el-button>
+                    <el-button 
+                        v-if="purchasedMaterialIds.has(detailsResource.id)"
+                        type="success" 
+                        disabled>
+                        已购买
+                    </el-button>
+                    <el-button 
+                        v-else
+                        type="primary" 
+                        @click="handlePurchase(detailsResource)">
+                        购买
+                    </el-button>
                 </template>
             </el-dialog>
 
@@ -146,7 +170,7 @@
     import { defineComponent, ref, reactive, computed, onMounted } from 'vue';
     import { ElMessage, ElMessageBox } from 'element-plus';
     import { useRouter } from 'vue-router';
-    import { getCoinBalance, purchaseMaterial, getAvailableMaterials } from '@/api';
+    import { getCoinBalance, purchaseMaterial, getAvailableMaterials, checkMaterialInInventory } from '@/api';
 
     export default defineComponent({
         name: 'LearningResources',
@@ -181,6 +205,9 @@
             const showPurchaseDialog = ref(false);
             const purchaseResource = ref<any>({});
             const userCoins = ref(0);
+
+            // 用户已购买的资源ID列表
+            const purchasedMaterialIds = ref<Set<string>>(new Set());
 
             // 筛选后的资源
             const filteredResources = computed(() => {
@@ -241,9 +268,33 @@
                         console.log('映射后的资源数据:', mappedResource);
                         return mappedResource;
                     });
+
+                    // 获取用户已购买的资源列表
+                    await fetchUserPurchasedMaterials();
                 } catch (error: any) {
                     console.error('获取资源列表失败:', error);
                     ElMessage.error('获取资源列表失败');
+                }
+            };
+
+            // 获取用户已购买的资源列表
+            const fetchUserPurchasedMaterials = async () => {
+                try {
+                    if (!user.value.Id) return;
+                    
+                    // 检查每个资源是否已购买
+                    for (const resource of resources.value) {
+                        try {
+                            const response = await checkMaterialInInventory(user.value.Id, resource.id);
+                            if (response.data.isInInventory) {
+                                purchasedMaterialIds.value.add(resource.id);
+                            }
+                        } catch (error) {
+                            console.error(`检查资源 ${resource.id} 购买状态失败:`, error);
+                        }
+                    }
+                } catch (error: any) {
+                    console.error('获取用户已购买资源列表失败:', error);
                 }
             };
 
@@ -296,6 +347,8 @@
                         ElMessage.success(response.data.message);
                         // 更新用户虚拟币余额
                         userCoins.value = response.data.remainingCoins;
+                        // 将资源添加到已购买列表
+                        purchasedMaterialIds.value.add(purchaseResource.value.id);
                         showPurchaseDialog.value = false;
                     }
                 } catch (error: any) {
@@ -321,6 +374,7 @@
                 showPurchaseDialog,
                 purchaseResource,
                 userCoins,
+                purchasedMaterialIds,
                 viewDetails,
                 handlePurchase,
                 confirmPurchase,
