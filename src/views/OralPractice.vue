@@ -21,6 +21,7 @@
               :src="msg.audioUrl"
               controls
               class="audio-player"
+              @loadedmetadata="logAudioDuration"
             />
           </div>
           <!-- 气泡和音频播放器容器 -->
@@ -61,12 +62,13 @@
   </div>
 </template>
 
-<!-- todo: 思考中-->
-
 <script setup lang="ts">
 import { ref, reactive, onMounted, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
 import 'element-plus/es/components/message/style/css';
+
+// 存储用户ID
+const userId = ref(localStorage.getItem('userId') || '');
 
 // 存储后端返回的 sessionId，用于区分不同会话
 const sessionId = ref('');
@@ -83,6 +85,17 @@ const messages = reactive<Array<{ role: 'user' | 'assistant' | 'evaluation'; tex
 ]);
 // 标记是否已请求过点评，防止重复触发
 const summaryRequested = ref(false);
+
+// 新增：记录总对话时长
+const totalOralTime = ref(0);
+
+// 新增：处理AI回复音频加载，并打印时长
+function logAudioDuration(event: Event) {
+  const audioElement = event.target as HTMLAudioElement;
+  const duration = parseFloat(audioElement.duration.toFixed(2));
+  console.log(`AI回复音频时长: ${duration} 秒`);
+  totalOralTime.value += duration;
+}
 
 // 生命周期钩子
 onMounted(async () => {
@@ -141,6 +154,17 @@ async function handleAudioStop() {
   const chunks = audioChunks.value;
   if (!chunks.length) return;
   const blob = new Blob(chunks, { type: 'audio/webm' });
+
+  // 获取用户录音时长
+  const tempAudio = new Audio(URL.createObjectURL(blob));
+  tempAudio.onloadedmetadata = () => {
+    const duration = parseFloat(tempAudio.duration.toFixed(2));
+    console.log(`用户录音时长: ${duration} 秒`);
+    ElMessage.info(`您的录音时长为: ${duration} 秒`);
+    totalOralTime.value += duration;
+    URL.revokeObjectURL(tempAudio.src); // 释放URL对象，避免内存泄漏
+  };
+
   const form = new FormData();
   form.append('audio', blob, 'voice.webm');
   const url = `/api/OralPractice/oralpractice?sessionId=${encodeURIComponent(sessionId.value)}`;
@@ -177,6 +201,9 @@ async function endConversation() {
       audioUrl: data.evaluationUrl
     });
 
+    // 更新学习计划
+    await updateOralStudyPlans();
+
     // 3. 播放点评音频
     await nextTick();
     const els = document.querySelectorAll<HTMLAudioElement>('.audio-player');
@@ -196,9 +223,62 @@ async function restartConversation() {
   messages.push({ role: 'assistant', text: "Now let's start practice oral English!" })
   // 重置 summary flag
   summaryRequested.value = false
+  // 重置口语练习时长
+  totalOralTime.value = 0;
   // 重新申请 sessionId
   await startSession()
 }
+
+// 更新学习计划
+const updateOralStudyPlans = async () => {
+      try {
+        // 1. 获取用户所有学习计划
+        const response = await fetch(
+          `https://localhost:7071/api/UserStudyPlan/DetailsByUser/${userId.value}`
+        );
+        
+        if (!response.ok) throw new Error('获取学习计划失败');
+        const plans = await response.json();
+
+        // 2. 筛选当前未完成的学习计划
+        const activePlans = plans.filter((plan: any) => {
+          return plan.completed == 0;
+        });
+
+        // 3. 更新每个活跃计划
+        for (const plan of activePlans) {
+          const updatedPlan = {
+            ...plan,
+            learnedOralTime: (plan.learnedOralTime || 0) + Math.round(totalOralTime.value)
+          };
+          
+          const updateResponse = await fetch(
+            `https://localhost:7071/api/UserStudyPlan/${userId.value}/${plan.planId}`,
+            {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                userId: updatedPlan.userId,
+                planId: updatedPlan.planId,
+                learnedWordCount: updatedPlan.learnedWordCount,
+                learnedArticleCount: updatedPlan.learnedArticleCount,
+                listeningTime: updatedPlan.listeningTime,
+                learnedOralTime: updatedPlan.learnedOralTime
+              })
+            }
+          );
+
+          if (!updateResponse.ok) throw new Error('更新学习计划失败');
+        }
+        ElMessage.success('口语练习时长已更新到学习计划！');
+      } catch (error) {
+        console.error('更新学习计划出错:', error);
+        ElMessage.error('更新学习计划失败，请稍后重试');
+      }
+    };
+
 </script>
 
 <style scoped>
