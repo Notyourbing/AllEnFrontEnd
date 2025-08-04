@@ -16,7 +16,7 @@
 
                         <div class="meta-tags">
                             <el-tag type="success">{{ formatType(resource.type) }}</el-tag>
-                            <el-tag type="info">视频</el-tag>
+                            <el-tag type="info">文章</el-tag>
                             <el-tag type="warning">{{ resource.level }}</el-tag>
                         </div>
                         <div class="price-wrapper">
@@ -128,10 +128,10 @@
 
             const formatType = (type: string) => {
                 const map: Record<string, string> = {
-                    'listening': '听力',
-                    'speaking': '口语',
-                    'reading': '阅读',
-                    'writing': '写作'
+                    '听力': '听力',
+                    '口语': '口语',
+                    '阅读': '阅读',
+                    '写作': '写作'
                 };
                 return map[type] || '其他';
             };

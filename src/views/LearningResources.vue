@@ -11,10 +11,10 @@
             <el-card class="filter-card" shadow="hover">
                 <div class="filter-section" style="display: flex; justify-content: space-between; align-items: center;">
                     <el-select v-model="filters.speakingListening" placeholder="选择技能类型" clearable>
-                        <el-option label="听力" value="listening"></el-option>
-                        <el-option label="口语" value="speaking"></el-option>
-                        <el-option label="阅读" value="reading"></el-option>
-                        <el-option label="写作" value="writing"></el-option>
+                        <el-option label="听力" value="听力"></el-option>
+                        <el-option label="口语" value="口语"></el-option>
+                        <el-option label="阅读" value="阅读"></el-option>
+                        <el-option label="写作" value="写作"></el-option>
                     </el-select>
 
                     <el-select v-model="filters.examLevel" placeholder="选择考试层次" clearable>
@@ -24,8 +24,8 @@
                     </el-select>
 
                     <el-select v-model="filters.resourceType" placeholder="选择资料类型" clearable>
-                        <el-option label="文章" value="document"></el-option>
-                        <el-option label="视频" value="video"></el-option>
+                        <el-option label="文章" value="文章"></el-option>
+                        <el-option label="视频" value="视频"></el-option>
                     </el-select>
                 </div>
             </el-card>
@@ -61,14 +61,14 @@
                                     <div class="resource-tags">
                                         <el-tag size="small" type="success">
                                             {{
-                        resource.type === 'listening' ? '听力' :
-                        resource.type === 'speaking' ? '口语' :
-                        resource.type === 'speaking' ? '写作' :
-                        resource.type === 'reading' ? '阅读' : '其他'
+                                                resource.type === '听力' ? '听力' :
+                                                resource.type === '口语' ? '口语' :
+                                                resource.type === '写作' ? '写作' :
+                                                resource.type === '阅读' ? '阅读' : '其他'
                                             }}
                                         </el-tag>
                                         <el-tag size="small" type="info">
-                                            {{ resource.resourceType === 'document' ? '文章' : '视频' }}
+                                            {{ resource.resourceType === '文章' ? '文章' : resource.resourceType === '视频' ? '视频' : '其他' }}
                                         </el-tag>
                                     </div>
                                     <div class="resource-price">
@@ -101,6 +101,7 @@
 
                 <el-empty v-else description="暂无学习资源" />
             </div>
+
 
             <!-- 查看详情的弹出框 -->
             <el-dialog v-model="showDetailsDialog" width="60%">
