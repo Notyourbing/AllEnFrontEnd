@@ -35,8 +35,8 @@
                 <el-card shadow="hover" class="preview-card">
                     <h3>文档预览</h3>
                     <div class="preview-content">
-                        <p>这里是文档的预览内容...</p>
-                        <p>实际项目中，这里可以嵌入PDF预览或其他文档预览组件</p>
+                        <!-- 动态绑定pdfUrl -->
+                        <PdfPreview :pdfUrl="resource.url" />
                     </div>
                 </el-card>
             </div>
@@ -54,9 +54,13 @@
     import { defineComponent, ref } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
     import { ElMessage } from 'element-plus';
+    import PdfPreview from '@/components/PdfPreviewer.vue';
 
     export default defineComponent({
         name: 'ResourcesDocument',
+        components: {
+            PdfPreview
+        },
         setup() {
             const route = useRoute();
             const router = useRouter();
@@ -150,7 +154,7 @@
 
     .meta-tags {
         display: flex;
-        justify-content: center; 
+        justify-content: center;
         flex-wrap: wrap;
         gap: 8px;
         margin-bottom: 10px;
@@ -166,7 +170,6 @@
         font-weight: bold;
         color: #ff66b3;
     }
-
 
     .description {
         margin: 25px 0;
@@ -197,6 +200,13 @@
         min-height: 500px;
         height: calc(100vh - 300px);
         overflow-y: auto;
+    }
+
+    .no-preview {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100%;
     }
 
     .footer-actions {
