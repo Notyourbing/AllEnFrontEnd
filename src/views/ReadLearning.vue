@@ -954,15 +954,15 @@ const finishPractice = async () => {
     ElMessage.info('您已完成本次练习，请返回阅读或选择其他文章');
     return;
   }
-  
+
   stopTimer();
-  
+
   // 如果有答题记录，则提交到服务器
   if (Object.keys(userAnswers.value).length > 0 && selectedReading.value?.articleId) {
     // 提交答案
     try {
       practiceSubmitting.value = true;
-      
+
       // 构造答案提交数据
       const endTime = new Date();
       const submitData: SubmitAnswersRequest = {
@@ -975,19 +975,19 @@ const finishPractice = async () => {
           userResponse: response
         }))
       };
-      
+
       // 调用API提交答案
       const response = await submitArticleAnswers(submitData);
-      
+
       // 保存练习结果
       practiceResult.value = response;
       practiceCompleted.value = true;
-      
+
       ElMessage.success(`练习已完成！您的得分是: ${response.totalScore}/${response.maxPossibleScore}`);
-      
+
       // 完成练习后更新用户完成文章数量
       fetchCompletedArticlesCount();
-      
+
       // 更新当前文章的最高分显示
       if (selectedReading.value && selectedReading.value.articleId) {
         try {
@@ -999,6 +999,11 @@ const finishPractice = async () => {
           console.error('更新当前文章最高分失败:', error);
         }
       }
+
+      // 更新所有活跃的学习计划
+      if (response.totalScore == response.maxPossibleScore) {
+        await updateAllActiveStudyPlans();
+      }
       
     } catch (error) {
       console.error('提交答案失败:', error);
@@ -1007,8 +1012,54 @@ const finishPractice = async () => {
       practiceSubmitting.value = false;
     }
   } else {
-    // 如果没有答题记录，提示用户
-    ElMessage.warning('您没有回答任何问题，请至少回答一道题');
+    // 如果没有答案，也标记为完成，但不提交
+    practiceCompleted.value = true;
+    ElMessage.info('练习已结束');
+  }
+};
+
+/**
+ * 更新用户所有活跃的学习计划，将 learnedArticleCount 加一
+ */
+import axios from 'axios';
+const updateAllActiveStudyPlans = async () => {
+  try {
+    // 假设 userId 是可用的，例如从 store 或 ref 中获取
+    var currentUserId = "0";
+    const userData = localStorage.getItem('user');
+    if (userData) {
+      const parsedData = JSON.parse(userData);
+      currentUserId = parsedData.Id || '114514'; // 默认id
+    }
+
+    // 1. 获取用户所有学习计划详情
+    const response = await axios.get(`https://localhost:7071/api/UserStudyPlan/DetailsByUser/${currentUserId}`);
+    const plans = response.data;
+
+    // 2. 筛选出未完成的学习计划 (completed == 0)
+    const activePlans = plans.filter((plan: any) => plan.completed === 0);
+
+    // 3. 遍历并更新每个活跃的学习计划
+    for (const plan of activePlans) {
+      const updatedPlanData = {
+        ...plan,
+        learnedArticleCount: (plan.learnedArticleCount || 0) + 1
+      };
+
+      await axios.put(`https://localhost:7071/api/UserStudyPlan/${currentUserId}/${plan.planId}`, updatedPlanData, {
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+    }
+
+    if (activePlans.length > 0) {
+        ElMessage.success('所有活跃学习计划的已读文章数已更新！');
+    }
+
+  } catch (error) {
+    console.error('更新学习计划时出错:', error);
+    ElMessage.error('更新学习计划失败。');
   }
 };
 
