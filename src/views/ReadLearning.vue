@@ -396,6 +396,12 @@ interface ExtendedArticle extends Article {
 // ===== 响应式状态 =====
 
 /**
+ * 用户ID
+ * 从localStorage获取登录用户的ID
+ */
+const userId = ref<number>(0);
+
+/**
  * 用户完成的文章数量
  * 从API获取，显示在页面头部
  */
@@ -529,7 +535,7 @@ const hasQuestions = computed(() => {
  */
 const fetchCompletedArticlesCount = async () => {
   try {
-    const result = await getUserCompletedArticlesCount(0); // 默认用户ID为0
+    const result = await getUserCompletedArticlesCount(userId.value);
     completedArticlesCount.value = result.completedCount;
   } catch (error) {
     console.error('获取用户完成文章数量失败:', error);
@@ -605,7 +611,7 @@ const fetchArticlesHighestScores = async () => {
     const promises = readings.value.map(async article => {
       if (!article.articleId) return;
       
-      const result = await getUserArticleHighestScore(0, article.articleId);
+      const result = await getUserArticleHighestScore(userId.value, article.articleId);
       article.highestScore = result.highestScore;
     });
     
@@ -837,7 +843,7 @@ const selectReading = async (reading: Article) => {
     // 获取用户在此文章的最高分
     if (articleDetail && articleDetail.articleId) {
       try {
-        const scoreResult = await getUserArticleHighestScore(0, articleDetail.articleId);
+        const scoreResult = await getUserArticleHighestScore(userId.value, articleDetail.articleId);
         if (selectedReading.value) { // 确保selectedReading还存在
           selectedReading.value.highestScore = scoreResult.highestScore;
         }
@@ -960,7 +966,7 @@ const finishPractice = async () => {
       // 构造答案提交数据
       const endTime = new Date();
       const submitData: SubmitAnswersRequest = {
-        userId: 0, // 默认用户ID为0
+        userId: userId.value,
         articleID: selectedReading.value.articleId,
         startTime: practiceStartTime.value?.toISOString() || new Date().toISOString(),
         endTime: endTime.toISOString(),
@@ -985,7 +991,7 @@ const finishPractice = async () => {
       // 更新当前文章的最高分显示
       if (selectedReading.value && selectedReading.value.articleId) {
         try {
-          const result = await getUserArticleHighestScore(0, selectedReading.value.articleId);
+          const result = await getUserArticleHighestScore(userId.value, selectedReading.value.articleId);
           if (selectedReading.value) {
             selectedReading.value.highestScore = result.highestScore;
           }
@@ -1122,6 +1128,18 @@ const getQuestionResult = (questionId?: number): QuestionResult | undefined => {
  * 页面初始化时自动加载第一页数据
  */
 onMounted(() => {
+  // 从localStorage获取用户ID
+  const userData = localStorage.getItem('user');
+  if (userData) {
+    try {
+      const parsedData = JSON.parse(userData);
+      userId.value = parsedData.Id || 0;
+    } catch (error) {
+      console.error('解析用户数据失败:', error);
+      userId.value = 0;
+    }
+  }
+  
   searchReadings();
   fetchCompletedArticlesCount(); // 在组件挂载时获取用户完成文章数量
 });
