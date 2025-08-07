@@ -33,10 +33,11 @@
             <!-- 右侧预览区域 (2/3宽度) -->
             <div class="preview-section">
                 <el-card shadow="hover" class="preview-card">
-                    <h3>文档预览</h3>
+                    <h3>{{ isPurchased ? '文档预览' : '文档预览（仅第一页）' }}</h3>
                     <div class="preview-content">
                         <!-- 动态绑定pdfUrl -->
-                        <PdfPreview :pdfUrl="resource.url" />
+                        <PdfPreview 
+                            :pdfUrl="resource.url" />
                     </div>
                 </el-card>
             </div>
@@ -327,8 +328,8 @@
         background-color: #f9f9f9;
         padding: 20px;
         border-radius: 4px;
-        min-height: 500px;
-        height: calc(100vh - 300px);
+        min-height: 600px;
+        height: calc(100vh - 250px);
         overflow-y: auto;
     }
 

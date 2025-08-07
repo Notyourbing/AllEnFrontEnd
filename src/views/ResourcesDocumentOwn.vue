@@ -50,7 +50,7 @@
     import { defineComponent, ref } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
     import { ElMessage } from 'element-plus';
-    import PdfPreview from '@/components/PdfPreviewer.vue';
+    import PdfPreview from '@/components/PdfAfterBuy.vue';
 
     export default defineComponent({
         name: 'ResourcesDocument',
