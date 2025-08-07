@@ -1,14 +1,16 @@
 <template>
     <div class="pdf-container">
         <div class="pdf-viewer">
-            <iframe v-if="showIframe"
-                    :src="iframeSrc"
-                    class="pdf-iframe"
-                    frameborder="0"
-                    @load="handleIframeLoad"
-                    @error="handleIframeError"></iframe>
-            <div v-else class="pdf-placeholder">
-                {{ placeholderText }}
+            <div class="preview-content">
+                <iframe v-if="showIframe"
+                        :src="iframeSrc"
+                        class="pdf-iframe"
+                        frameborder="0"
+                        @load="handleIframeLoad"
+                        @error="handleIframeError"></iframe>
+                <div v-else class="pdf-placeholder">
+                    {{ placeholderText }}
+                </div>
             </div>
         </div>
     </div>
@@ -21,6 +23,10 @@
             pdfUrl: {
                 type: String,
                 required: true
+            },
+            isPurchased: {
+                type: Boolean,
+                default: false
             }
         },
         data() {
@@ -46,6 +52,14 @@
                 const iframe = this.$el.querySelector('.pdf-iframe');
                 if (iframe && iframe.contentDocument) {
                     iframe.contentDocument.oncontextmenu = () => false;
+                    
+                    // 尝试禁用滚动和导航
+                    try {
+                        iframe.contentDocument.body.style.overflow = 'hidden';
+                        iframe.contentDocument.body.style.userSelect = 'none';
+                    } catch (e) {
+                        // 跨域限制，忽略错误
+                    }
                 }
                 this.showIframe = true;
             },
@@ -61,6 +75,7 @@
     .pdf-container {
         height: 100%;
         width: 100%;
+        position: relative;
     }
 
     .pdf-viewer {
@@ -68,13 +83,20 @@
         width: 100%;
         overflow: hidden;
         background: #f0f0f0;
+        position: relative;
+    }
+
+    .preview-content {
+        height: 100%;
+        position: relative;
     }
 
     .pdf-iframe {
         width: 100%;
         height: 100%;
-        min-height: 100vh; /* 确保填满整个可视区域 */
+        min-height: 500px;
         border: none;
+        pointer-events: none; /* 禁用交互 */
     }
 
     .pdf-placeholder {
