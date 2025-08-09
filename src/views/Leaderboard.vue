@@ -363,19 +363,7 @@ const mockUserRankData: UserRankResponse = {
   ]
 };
 
-// ===== 计算属性 =====
 
-/**
- * 根据当前选择的选项卡和排行类型过滤数据
- * 
- * 功能说明：
- * 1. 优先使用API返回的实时数据
- * 2. API数据不存在时降级使用Mock数据
- * 3. 根据排行类型进行数据排序
- * 4. 保证数据的响应式更新
- * 
- * @returns {Array} 经过筛选和排序的用户排行数据
- */
 const filteredData = computed(() => {
   // 首先尝试从API数据中获取当前时间周期的数据
   let periodData = leaderboardData.value.find(item => item.period === activeTab.value);

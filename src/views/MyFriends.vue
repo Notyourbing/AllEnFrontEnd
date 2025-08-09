@@ -1,247 +1,363 @@
 <template>
-  <div class="my-friends-container">
-    <div class="user-center-header">
-      <h1>我的好友</h1>
-    </div>
-    
-    <div class="friends-content">
-      <!-- 搜索和筛选区域 -->
-      <div class="friends-search">
-        <el-input 
-          v-model="searchQuery" 
-          placeholder="搜索好友" 
-          prefix-icon="el-icon-search"
+  <div class="shell">
+    <!-- 左侧：好友列表 -->
+    <section class="sidebar card">
+      <header class="side-header">
+        <div>
+          <h2>我的好友</h2>
+          <p class="muted">管理好友、处理请求、快速添加。</p>
+        </div>
+        <el-button type="primary" round @click="showAddDialog = true">＋ 添加好友</el-button>
+      </header>
+
+      <!-- 搜索 -->
+      <div class="toolbar">
+        <el-input
+          v-model="searchQuery"
+          placeholder="搜索好友（昵称或ID）"
+          class="round-input"
           clearable
+        >
+          <template #prefix>🔎</template>
+        </el-input>
+      </div>
+
+      <!-- 好友 / 请求 -->
+      <el-tabs v-model="activeTab" class="round-tabs">
+        <el-tab-pane label="好友列表" name="friends">
+          <el-empty v-if="!filteredFriends.length" description="暂无好友，去添加一个吧～" />
+          <div v-else class="friend-list">
+            <div
+              v-for="f in filteredFriends"
+              :key="f.friendsId"
+              class="friend-row"
+              :class="{ active: selectedFriend && selectedFriend.friendsId === f.friendsId }"
+              @click="selectFriend(f)"
+            >
+              <el-avatar :size="48" :src="f.friendAvatar" />
+              <div class="meta">
+                <div class="name">{{ f.friendName || f.friendsUserId }}</div>
+                <div class="sub">添加时间：{{ formatDate(f.createdAt) }}</div>
+              </div>
+
+              <el-popconfirm
+                title="确定删除这个好友吗？"
+                confirm-button-text="删除"
+                cancel-button-text="取消"
+                confirm-button-type="danger"
+                @confirm.stop="removeFriend(f.friendsId)"
+              >
+                <template #reference>
+                  <el-button class="pill danger" @click.stop>删</el-button>
+                </template>
+              </el-popconfirm>
+            </div>
+          </div>
+        </el-tab-pane>
+
+        <el-tab-pane label="好友请求" name="requests">
+          <el-empty v-if="!friendRequests.length" description="暂无好友请求" />
+          <div v-else class="request-list">
+            <div v-for="r in friendRequests" :key="r.id" class="request-row">
+              <div class="who">
+                <el-avatar :size="44" :src="r.fromAvatar" />
+                <div class="who-meta">
+                  <div class="name">{{ r.fromName || r.fromUserId }}</div>
+                  <div class="sub">请求时间：{{ formatDate(r.createdAt) }}</div>
+                </div>
+              </div>
+              <div class="ops">
+                <el-button type="primary" round @click="respondRequest(r.id, true)">接受</el-button>
+                <el-button type="danger" round @click="respondRequest(r.id, false)">拒绝</el-button>
+              </div>
+            </div>
+          </div>
+        </el-tab-pane>
+      </el-tabs>
+    </section>
+
+    <!-- 右侧：聊天面板占位 -->
+    <section class="chat card">
+      <header class="chat-header">
+        <template v-if="selectedFriend">
+          <div class="chat-peer">
+            <el-avatar :size="44" :src="selectedFriend.friendAvatar" />
+            <div class="peer-meta">
+              <div class="name">{{ selectedFriend.friendName || selectedFriend.friendsUserId }}</div>
+              <div class="sub">已连接的好友</div>
+            </div>
+          </div>
+          <div class="chat-actions">
+            <el-button class="pill" disabled>更多</el-button>
+          </div>
+        </template>
+        <template v-else>
+          <div class="chat-empty-title">聊天面板</div>
+        </template>
+      </header>
+
+      <main class="chat-body">
+        <el-empty
+          v-if="!selectedFriend"
+          description="从左侧选择一个好友，聊天面板会显示在这里（功能暂未实现）"
         />
-        <el-select v-model="filterStatus" placeholder="状态筛选">
-          <el-option label="全部好友" value="all" />
-          <el-option label="在线" value="online" />
-          <el-option label="离线" value="offline" />
-        </el-select>
-        <el-button type="primary" icon="el-icon-plus">添加好友</el-button>
-      </div>
-      
-      <!-- 好友列表 -->
-      <div class="friends-list">
-        <el-tabs v-model="activeTab">
-          <el-tab-pane label="我的好友" name="friends">
-            <div class="friend-cards">
-              <div v-for="friend in filteredFriends" :key="friend.id" class="friend-card">
-                <div class="friend-avatar">
-                  <el-avatar :size="64" :src="friend.avatar"></el-avatar>
-                  <span class="status-indicator" :class="{ 'online': friend.online }"></span>
-                </div>
-                <div class="friend-info">
-                  <h3>{{ friend.name }}</h3>
-                  <p>{{ friend.status }}</p>
-                </div>
-                <div class="friend-actions">
-                  <el-button type="text" icon="el-icon-chat-dot-round">聊天</el-button>
-                  <el-button type="text" icon="el-icon-view">查看</el-button>
-                  <el-dropdown>
-                    <span class="el-dropdown-link">
-                      <i class="el-icon-more"></i>
-                    </span>
-                    <el-dropdown-menu slot="dropdown">
-                      <el-dropdown-item>发送消息</el-dropdown-item>
-                      <el-dropdown-item>查看资料</el-dropdown-item>
-                      <el-dropdown-item divided type="danger">删除好友</el-dropdown-item>
-                    </el-dropdown-menu>
-                  </el-dropdown>
-                </div>
+        <div v-else class="chat-placeholder">
+          <el-empty description="聊天功能开发中，敬请期待～" />
+        </div>
+      </main>
+    </section>
+
+    <!-- 添加好友弹窗 -->
+    <el-dialog v-model="showAddDialog" width="640px" class="round-dialog" :close-on-click-modal="false">
+      <template #header><div class="dialog-title">添加好友</div></template>
+
+      <div class="add-box">
+        <div class="search-row">
+          <el-input
+            v-model="addKeyword"
+            placeholder="按昵称或ID搜索用户"
+            class="round-input"
+            @keyup.enter="searchUsers"
+          >
+            <template #prefix>🔎</template>
+          </el-input>
+          <el-button type="primary" round @click="searchUsers">搜索</el-button>
+          <el-button text @click="resetSearch">重置</el-button>
+        </div>
+
+        <div class="results inner-card" v-loading="searchLoading">
+          <el-empty v-if="!searchLoading && !searchResults.length" description="输入关键词后搜索用户" />
+          <div v-else class="result-list">
+            <div v-for="u in searchResults" :key="u.userId" class="result-item">
+              <el-avatar :size="44" :src="u.avatar" />
+              <div class="result-meta">
+                <div class="name">{{ u.name || u.userId }}</div>
+                <div class="sub">{{ u.userId }}</div>
               </div>
+
+              <template v-if="alreadyFriends.has(u.userId)">
+                <el-tag type="success" round>已是好友</el-tag>
+              </template>
+              <template v-else-if="sentTo.has(u.userId)">
+                <el-tag type="info" round>已发送</el-tag>
+              </template>
+              <template v-else>
+                <el-button type="primary" round @click="sendFriendRequest(u.userId)">添加</el-button>
+              </template>
             </div>
-          </el-tab-pane>
-          
-          <el-tab-pane label="好友请求" name="requests">
-            <div class="friend-requests">
-              <div v-for="request in friendRequests" :key="request.id" class="request-card">
-                <div class="request-avatar">
-                  <el-avatar :size="50" :src="request.avatar"></el-avatar>
-                </div>
-                <div class="request-info">
-                  <h3>{{ request.name }}</h3>
-                  <p>{{ request.message }}</p>
-                </div>
-                <div class="request-actions">
-                  <el-button size="small" type="primary">接受</el-button>
-                  <el-button size="small" type="danger">拒绝</el-button>
-                </div>
-              </div>
-            </div>
-          </el-tab-pane>
-        </el-tabs>
+          </div>
+        </div>
       </div>
-    </div>
+
+      <template #footer><el-button round @click="showAddDialog = false">关闭</el-button></template>
+    </el-dialog>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, computed } from 'vue';
+import { defineComponent, ref, computed, onMounted, watch } from 'vue';
+import { FriendsAPI, type FriendRecord, type RequestItem } from '@/api/friend';
+import { ElMessage } from 'element-plus';
 
 export default defineComponent({
   name: 'MyFriends',
   setup() {
+    const activeTab = ref<'friends'|'requests'>('friends');
     const searchQuery = ref('');
-    const filterStatus = ref('all');
-    const activeTab = ref('friends');
-    
-    // 模拟好友数据
-    const friends = ref([
-      { id: 1, name: '张三', avatar: 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png', status: '学习中...', online: true },
-      { id: 2, name: '李四', avatar: 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png', status: '最近很忙', online: false },
-      { id: 3, name: '王五', avatar: 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png', status: '英语学习进行时', online: true },
-      { id: 4, name: '赵六', avatar: 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png', status: '准备四级考试', online: false },
-      { id: 5, name: '钱七', avatar: 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png', status: '单词打卡第30天', online: true },
-    ]);
-    
-    // 模拟好友请求数据
-    const friendRequests = ref([
-      { id: 101, name: '小明', avatar: 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png', message: '我们可以一起学习英语吗？' },
-      { id: 102, name: '小红', avatar: 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png', message: '你好，我是英语专业的学生' },
-    ]);
-    
-    // 过滤好友列表
-    const filteredFriends = computed(() => {
-      return friends.value.filter(friend => {
-        // 搜索过滤
-        const matchesSearch = friend.name.toLowerCase().includes(searchQuery.value.toLowerCase());
-        
-        // 状态过滤
-        const matchesStatus = filterStatus.value === 'all' || 
-          (filterStatus.value === 'online' && friend.online) || 
-          (filterStatus.value === 'offline' && !friend.online);
-        
-        return matchesSearch && matchesStatus;
-      });
-    });
-    
+
+    const friends = ref<FriendRecord[]>([]);
+    const friendRequests = ref<RequestItem[]>([]);
+    const selectedFriend = ref<FriendRecord | null>(null);
+
+    const showAddDialog = ref(false);
+    const addKeyword = ref('');
+    const searchResults = ref<{ userId: string; name: string; avatar?: string }[]>([]);
+    const searchLoading = ref(false);
+
+    const alreadyFriends = ref<Set<string>>(new Set());
+    const sentTo = ref<Set<string>>(new Set());
+
+    const loadFriends = async () => {
+      const res = await FriendsAPI.list();
+      friends.value = res.data;
+      alreadyFriends.value = new Set(res.data.map(x => x.friendUserId));
+      if (selectedFriend.value && !friends.value.find(f => f.friendsId === selectedFriend.value?.friendsId)) {
+        selectedFriend.value = null;
+      }
+    };
+    const loadRequests = async () => {
+      const res = await FriendsAPI.incoming();
+      friendRequests.value = res.data;
+    };
+    const refreshSent = async () => {
+      try {
+        const res = await FriendsAPI.sent();
+        sentTo.value = new Set(res.data.map(x => x.toUserId));
+      } catch {}
+    };
+    onMounted(async () => { await Promise.all([loadFriends(), loadRequests(), refreshSent()]); });
+
+    const filteredFriends = computed(() =>
+      friends.value.filter(f => {
+        const name = (f.friendUserId || f.friendUserId || '').toLowerCase();
+        return name.includes(searchQuery.value.toLowerCase());
+      })
+    );
+
+    const selectFriend = (f: FriendRecord) => { selectedFriend.value = f; };
+
+    const searchUsers = async () => {
+      const q = addKeyword.value.trim();
+      if (!q) return;
+      searchLoading.value = true;
+      try { searchResults.value = (await FriendsAPI.search(q)).data; }
+      finally { searchLoading.value = false; }
+      console.log('raw search:', (await FriendsAPI.search(q)));
+    };
+    const resetSearch = () => { addKeyword.value = ''; searchResults.value = []; };
+    const sendFriendRequest = async (toUserId: string) => {
+      await FriendsAPI.request(toUserId);
+      ElMessage.success('请求已发送'); sentTo.value.add(toUserId);
+    };
+    const respondRequest = async (requestId: number, accept: boolean) => {
+      await FriendsAPI.respond(requestId, 1);
+      await loadRequests(); if (accept) await loadFriends();
+      ElMessage.success(accept ? '已接受' : '已拒绝');
+    };
+    const removeFriend = async (friendsId: number) => {
+      await FriendsAPI.remove(friendsId); await loadFriends(); ElMessage.success('已删除好友');
+    };
+
+    const formatDate = (s?: string) => {
+      if (!s) return '未知';
+      const d = new Date(s), p = (n:number)=> (n<10?`0${n}`:n);
+      return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    };
+
+    watch(showAddDialog, v => { if (v) { addKeyword.value=''; searchResults.value=[]; } });
+
     return {
-      searchQuery,
-      filterStatus,
-      activeTab,
-      friends,
-      friendRequests,
-      filteredFriends
+      activeTab, searchQuery, friends, friendRequests, selectedFriend,
+      showAddDialog, addKeyword, searchResults, searchLoading,
+      alreadyFriends, sentTo,
+      filteredFriends, selectFriend,
+      searchUsers, resetSearch, sendFriendRequest, respondRequest, removeFriend,
+      formatDate
     };
   }
 });
 </script>
 
 <style scoped>
-.my-friends-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
-}
+.shell {
+  --radius: 24px;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
 
-.user-center-header {
-  margin-bottom: 20px;
-  border-bottom: 1px solid #eee;
-  padding-bottom: 15px;
-}
+  height: 100vh;
+  min-height: 100vh;
+  box-sizing: border-box;
 
-.friends-search {
-  display: flex;
-  gap: 15px;
-  margin-bottom: 20px;
-}
-
-.friends-list {
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-  padding: 20px;
-}
-
-.friend-cards {
+  padding: 24px;
+  background: linear-gradient(135deg, #eef5ff 0%, #f9fbff 100%);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 20px;
+  grid-template-columns: 440px 1fr; /* 左更宽一点 */
+  gap: 24px;
 }
 
-.friend-card {
+/* 统一卡片风格，圆角+阴影；overflow: hidden 让内部也显圆角 */
+.card {
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: 0 10px 28px rgba(0,0,0,0.07);
   display: flex;
-  align-items: center;
-  padding: 15px;
-  border-radius: 8px;
-  border: 1px solid #ebeef5;
-  transition: all 0.3s;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #eef1f5;
 }
 
-.friend-card:hover {
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-  transform: translateY(-2px);
+/* 左侧 */
+.sidebar { padding: 18px; }
+.side-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #f0f2f6;
+}
+.side-header h2 { margin: 0; font-size: 22px; font-weight: 800; }
+.muted { margin: 4px 0 0; color: #6b7280; font-size: 13px; }
+
+.toolbar { display: flex; gap: 12px; margin-bottom: 10px; }
+.round-input :deep(.el-input__wrapper) { border-radius: 999px !important; }
+
+/* Tabs 圆角 */
+.round-tabs { --el-tabs-header-height: 46px; }
+.round-tabs :deep(.el-tabs__header) { padding: 0 6px; }
+.round-tabs :deep(.el-tabs__nav-wrap) { border-radius: 999px; background:#f6f8ff; }
+.round-tabs :deep(.el-tabs__active-bar) { border-radius: 6px; }
+.round-tabs :deep(.el-tabs__item) {  
+  padding-left: 24px !important;
+  padding-right: 24px !important;
 }
 
-.friend-avatar {
-  position: relative;
-  margin-right: 15px;
+/* 列表 */
+.friend-list { overflow: auto; padding: 6px 2px 12px; display: grid; gap: 12px; }
+.friend-row {
+  display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 12px;
+  padding: 12px; border: 1px solid #edf0f5; border-radius: 18px;
+  transition: background .2s, box-shadow .2s; cursor: pointer;
 }
+.friend-row:hover { background: #f8fbff; box-shadow: 0 6px 18px rgba(0,0,0,0.05); }
+.friend-row.active { background: #eef5ff; border-color: #d8e6ff; }
+.meta .name { font-weight: 700; font-size: 15px; }
+.meta .sub { color: #8a93a6; font-size: 12px; }
+.pill { border-radius: 999px; padding: 6px 14px; height: 32px; }
+.pill.danger { color: #f56c6c; border-color: #f56c6c; }
 
-.status-indicator {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background-color: #909399;
-  border: 2px solid #fff;
+/* 请求 */
+.request-list { overflow: auto; padding: 6px 2px 12px; display: grid; gap: 12px; }
+.request-row {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px;
+  padding: 12px; border: 1px solid #edf0f5; border-radius: 18px;
 }
+.who { display: flex; align-items: center; gap: 12px; }
+.who-meta .name { font-weight: 700; }
 
-.status-indicator.online {
-  background-color: #67c23a;
+/* 右侧聊天占位 */
+.chat { padding: 18px; }
+.chat-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #f0f2f6;
 }
+.chat-peer { display: flex; align-items: center; gap: 12px; }
+.peer-meta .name { font-weight: 800; font-size: 16px; }
+.peer-meta .sub { color: #8a93a6; font-size: 12px; }
+.chat-body { flex: 1; overflow: auto; display: grid; place-items: center; }
 
-.friend-info {
-  flex-grow: 1;
+/* Dialog 圆角覆盖 */
+.round-dialog :deep(.el-dialog__header),
+.round-dialog :deep(.el-dialog__body),
+.round-dialog :deep(.el-dialog) { border-radius: var(--radius); overflow: hidden; }
+
+/* 弹窗内部 */
+.add-box { display: grid; gap: 14px; }
+.search-row { display: flex; gap: 12px; align-items: center; }
+.inner-card {
+  background: #fff; border-radius: 18px; padding: 12px; border: 1px solid #edf0f5;
 }
-
-.friend-info h3 {
-  margin: 0 0 5px 0;
-  font-size: 16px;
+.result-list { display: grid; gap: 12px; }
+.result-item {
+  display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px;
+  padding: 12px; border: 1px dashed #e8edf5; border-radius: 18px;
 }
+.result-meta .name { font-weight: 700; }
 
-.friend-info p {
-  margin: 0;
-  font-size: 13px;
-  color: #909399;
-}
+/* Popconfirm 圆角（深度覆盖） */
+:deep(.el-popconfirm) { border-radius: 16px !important; }
 
-.friend-actions {
-  display: flex;
-  gap: 5px;
-}
-
-.request-card {
-  display: flex;
-  align-items: center;
-  padding: 15px;
-  border-bottom: 1px solid #ebeef5;
-}
-
-.request-avatar {
-  margin-right: 15px;
-}
-
-.request-info {
-  flex-grow: 1;
-}
-
-.request-info h3 {
-  margin: 0 0 5px 0;
-  font-size: 16px;
-}
-
-.request-info p {
-  margin: 0;
-  font-size: 13px;
-  color: #606266;
-}
-
-.request-actions {
-  display: flex;
-  gap: 10px;
+/* 窄屏回退：上下布局 */
+@media (max-width: 1024px) {
+  .shell { grid-template-columns: 1fr; height: auto; min-height: 100vh; }
+  .chat { min-height: 50vh; }
 }
 </style>
