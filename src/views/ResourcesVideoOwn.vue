@@ -1,5 +1,36 @@
 ﻿<template>
     <div class="video-resource-detail">
+        <!-- 广告弹窗 -->
+        <el-dialog v-model="showAdDialog"
+                   title="推荐视频课程"
+                   width="40%"
+                   :close-on-click-modal="false"
+                   :show-close="canCloseAd"
+                   :before-close="handleAdClose">
+            <div class="ad-content">
+                <h3>您可能会感兴趣</h3>
+                <div class="ad-preview" @click="goToAdResource">
+                    <img :src="adData.previewUrl || defaultCoverImage"
+                         alt="广告预览图"
+                         class="ad-image"
+                         @error="e => { e.currentTarget.src = defaultCoverImage }" />
+                    <div class="ad-info">
+                        <h4>{{ adData.title }}</h4>
+                        <div class="meta-tags">
+                            <el-tag type="success">{{ formatType(adData.skillType) }}</el-tag>
+                            <el-tag type="info">视频</el-tag>
+                            <el-tag type="warning">{{ adData.examType }}</el-tag>
+                        </div>
+                        <p class="ad-description">{{ adData.description }}</p>
+                    </div>
+                </div>
+                <p v-if="!canCloseAd" class="countdown-tip">广告将在 {{ countdown }} 秒后关闭</p>
+            </div>
+            <template #footer>
+                <el-button @click="closeAd" :disabled="!canCloseAd">关闭</el-button>
+            </template>
+        </el-dialog>
+
         <div class="detail-container">
             <!-- 左侧信息区域 -->
             <div class="info-section">
@@ -50,7 +81,7 @@
 </template>
 
 <script lang="ts">
-    import { defineComponent, ref } from 'vue';
+    import { defineComponent, ref, onMounted } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
 
     export default defineComponent({
@@ -61,6 +92,78 @@
 
             const defaultCoverImage = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlq4b9QpuZJYMIq_Z8gksyR-NtNf19aF9isw&s';
             const resource = ref(JSON.parse(route.query.resourceData as string || '{}'));
+
+            // 广告相关状态
+            const showAdDialog = ref(false);
+            const canCloseAd = ref(false);
+            const countdown = ref(5);
+            let timer: number | null = null;
+
+            // 广告数据
+            const adData = ref({
+                id: "video-ad456",
+                title: "高级英语听力训练",
+                description: "专业听力技巧训练，提升英语听力水平",
+                skillType: "listening",
+                examType: "雅思",
+                price: 39.9,
+                previewUrl: "https://img-blog.csdnimg.cn/20201014180756754.png",
+                url: "/ResourcesVideo/advanced-listening.mp4"
+            });
+
+            // 检查用户是否为VIP
+            const isVip = () => { 
+                return false; 
+            };
+
+            const startCountdown = () => {
+                timer = window.setInterval(() => {
+                    countdown.value -= 1;
+                    if (countdown.value <= 0) {
+                        canCloseAd.value = true;
+                        if (timer) {
+                            clearInterval(timer);
+                            timer = null;
+                        }
+                    }
+                }, 1000);
+            };
+
+            // 跳转到广告资源页面
+            const goToAdResource = () => {
+                router.push({
+                    path: '/learningresources/video',
+                    query: {
+                        resourceData: JSON.stringify({
+                            id: adData.value.id,
+                            title: adData.value.title,
+                            description: adData.value.description,
+                            skillType: adData.value.skillType,
+                            examType: adData.value.examType,
+                            previewUrl: adData.value.previewUrl,
+                            price: adData.value.price,
+                            url: adData.value.url
+                        })
+                    }
+                });
+            };
+
+            const showAdIfNeeded = () => {
+                if (!isVip()) {
+                    showAdDialog.value = true;
+                    startCountdown();
+                }
+            };
+
+            const closeAd = () => {
+                showAdDialog.value = false;
+            };
+
+            const handleAdClose = (done: () => void) => {
+                if (canCloseAd.value) {
+                    done();
+                }
+            };
 
             const formatType = (type: string) => {
                 const map: Record<string, string> = {
@@ -76,11 +179,22 @@
                 router.push('/learningresources');
             };
 
+            onMounted(() => {
+                showAdIfNeeded();
+            });
+
             return {
                 resource,
                 defaultCoverImage,
                 formatType,
-                goBack
+                goBack,
+                showAdDialog,
+                canCloseAd,
+                countdown,
+                closeAd,
+                handleAdClose,
+                adData,
+                goToAdResource
             };
         }
     });
@@ -193,6 +307,13 @@
         .footer-actions .el-button {
             margin: 0 10px;
         }
+
+    /* 广告弹窗样式 */
+    .ad-content {
+        text-align: center;
+        padding: 20px;
+    }
+
 
     /* 响应式 */
     @media (max-width: 992px) {
