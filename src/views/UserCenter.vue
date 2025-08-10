@@ -33,7 +33,7 @@
 
                 <!-- 按钮区 -->
                 <el-button type="primary" plain class="block-button" @click="goToMyResources">📦 我的资源</el-button>
-                <el-button type="primary" plain class="block-button">🏆 我的成就</el-button>
+                <el-button type="primary" plain class="block-button" @click="goToMyAchievements">🏆 我的成就</el-button>
                 <el-button type="primary" plain class="block-button" @click="goToMyFriends">👥 我的好友</el-button>
             </div>
 
@@ -218,6 +218,10 @@
     }
     function goToMyResources() {
         router.push('/user/resources')
+    }
+    
+    function goToMyAchievements() {
+        router.push('/user/achievements')
     }
 
 </script>
