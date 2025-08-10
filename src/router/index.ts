@@ -16,6 +16,7 @@ import ListeningPractice from '../views/ListeningPractice.vue';
 import Leaderboard from '../views/Leaderboard.vue';
 import MyFriendsPage from '../views/MyFriends.vue';
 import MyResources from '../views/MyResources.vue';
+import MyAchievements from '../views/MyAchievements.vue';
 import StudyPlanSearch from '../views/StudyPlanSearch.vue'
 import CustomStudyPlan from '../views/CustomStudyPlan.vue'
 import MyStudyPlans from '../views/MyStudyPlans.vue' 
@@ -23,7 +24,6 @@ import StudyPlansView from '../views/StudyPlansView.vue'
 import AddNewStudyPlan from '../views/AddNewStudyPlan.vue';
 import ResourcesVideoOwn from '../views/ResourcesVideoOwn.vue';
 import ResourcesDocumentOwn from '../views/ResourcesDocumentOwn.vue';
-import { timePickerDefaultProps } from 'element-plus';
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -115,32 +115,32 @@ const routes: Array<RouteRecordRaw> = [
   {
     path: '/study-plans',
     name: 'StudyPlansView',
-    component: StudyPlansView,
-    meta: { title: '学习计划总览' }
+    component: StudyPlansView
   },
   {
     path: '/study-plans/my',
     name: 'MyStudyPlans',
-    component: MyStudyPlans,
-    meta: { title: '我的学习计划' }
+    component: MyStudyPlans
   },
   {
     path: '/study-plans/add',
     name: 'AddNewStudyPlan',
-    component: AddNewStudyPlan,
-    meta: { title: '添加学习计划' }
+    component: AddNewStudyPlan
   },
   {
     path: '/user/friends',
     name: 'MyFriends',
-    component: MyFriendsPage,
-    meta: { title:' 我的好友' }
+    component: MyFriendsPage
   },
   {
     path: '/user/resources',
     name: 'MyResources',
-    component: MyResources,
-    meta: { title: '我的资源' }
+    component: MyResources
+  },
+  {
+    path: '/user/achievements',
+    name: 'MyAchievements',
+    component: MyAchievements
   }
 ]
 
