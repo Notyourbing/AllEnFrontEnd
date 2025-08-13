@@ -2,7 +2,7 @@
     <div class="document-resource-detail">
         <!-- 广告弹窗 -->
         <el-dialog v-model="showAdDialog"
-                   title="推荐资源"
+                   title="推荐视频课程"
                    width="40%"
                    :close-on-click-modal="false"
                    :show-close="canCloseAd"
@@ -10,19 +10,16 @@
             <div class="ad-content">
                 <h3>您可能会感兴趣</h3>
                 <div class="ad-preview" @click="goToAdResource">
-                    <img :src="adData.previewImage || defaultCoverImage"
+                    <img :src="adData.previewUrl || defaultCoverImage"
                          alt="广告预览图"
                          class="ad-image"
                          @error="e => { e.currentTarget.src = defaultCoverImage }" />
                     <div class="ad-info">
                         <h4>{{ adData.title }}</h4>
                         <div class="meta-tags">
-                            <el-tag type="success">{{ formatType(adData.type) }}</el-tag>
-                            <el-tag type="info">文章</el-tag>
-                            <el-tag type="warning">{{ adData.level }}</el-tag>
-                        </div>
-                        <div class="price-wrapper">
-                            <span class="price">¥{{ adData.price }}</span>
+                            <el-tag type="success">{{ formatType(adData.skillType) }}</el-tag>
+                            <el-tag type="info">{{ adData.examType }}</el-tag>
+                            <el-tag type="warning">{{ adData.materialType }}</el-tag>
                         </div>
                         <p class="ad-description">{{ adData.description }}</p>
                     </div>
@@ -85,6 +82,8 @@
     import { useRoute, useRouter } from 'vue-router';
     import { ElMessage } from 'element-plus';
     import PdfPreview from '@/components/PdfAfterBuy.vue';
+    import api from '../utils/axios'
+    import axios from 'axios';
 
     export default defineComponent({
         name: 'ResourcesDocument',
@@ -105,16 +104,48 @@
             const countdown = ref(5);
             let timer: number | null = null;
 
-            // 广告数据 - 模拟一个推荐资源
             const adData = ref({
-                id: "ad123",
-                title: "高级英语写作技巧",
-                description: "掌握学术写作要领，提升论文质量",
-                type: "写作",
-                level: "高级",
-                price: 39.9,
-                previewImage: "https://img-blog.csdnimg.cn/20201014180756754.png",
-                url: "https://example.com/sample.pdf"
+                id: "",
+                title: "",
+                description: "",
+                skillType: "",
+                examType: "",
+                materialType: "",
+                price: 0,
+                previewUrl: "",
+                url: ""
+            });
+
+            onMounted(async () => {
+                // 获取广告列表
+                const res = await api.get('/api/ads/available-ad');
+                const adDatas = res.data.ad;
+
+                console.log('全部广告：', adDatas);
+
+                if (adDatas && adDatas.length > 0) {
+                    const randomIndex = Math.floor(Math.random() * adDatas.length);
+                    const temp_id = adDatas[randomIndex].targetId
+                    const selectedAdRes = await api.get('/api/ads/available-material', { params: { id: temp_id } });
+                    const selectedAd = selectedAdRes.data.material?.[0];
+
+                    console.log('选中的广告：', selectedAd);
+
+                    if (selectedAd) {
+                        adData.value = {
+                            id: selectedAd.id,
+                            title: selectedAd.title,
+                            description: selectedAd.description,
+                            skillType: selectedAd.skillType,
+                            examType: selectedAd.examType,
+                            materialType: selectedAd.materialType,
+                            price: selectedAd.price,
+                            previewUrl: selectedAd.previewUrl,
+                            url: selectedAd.url
+                        };
+                    }
+
+                }
             });
 
             // 检查用户是否为VIP
@@ -137,21 +168,46 @@
 
             // 跳转到广告资源页面
             const goToAdResource = () => {
-                router.push({
-                    path: '/learningresources/document',
-                    query: {
-                        resourceData: JSON.stringify({
-                            id: adData.value.id,
-                            title: adData.value.title,
-                            description: adData.value.description,
-                            type: adData.value.type,
-                            level: adData.value.level,
-                            price: adData.value.price,
-                            previewImage: adData.value.previewImage,
-                            url: adData.value.url
-                        })
-                    }
-                });
+                if (!adData.value) return;
+
+                // 判断广告资源类型
+                if (adData.value.materialType === '视频' || adData.value.materialType === 'video') {
+                    console.log('跳转到视频详情页面');
+                    router.push({
+                        name: 'ResourcesVideo',
+                        query: {
+                            resourceData: JSON.stringify({
+                                id: adData.value.id,
+                                title: adData.value.title,
+                                description: adData.value.description,
+                                skillType: adData.value.skillType,
+                                examType: adData.value.examType,
+                                previewUrl: adData.value.previewUrl,
+                                price: adData.value.price,
+                                url: adData.value.url
+                            })
+                        }
+                    });
+                } else if (adData.value.materialType === '文章' || adData.value.materialType === 'document') {
+                    console.log('跳转到文章详情页面');
+                    router.push({
+                        name: 'ResourcesDocument',
+                        query: {
+                            resourceData: JSON.stringify({
+                                id: adData.value.id,
+                                title: adData.value.title,
+                                description: adData.value.description,
+                                skillType: adData.value.skillType,
+                                examType: adData.value.examType,
+                                previewUrl: adData.value.previewUrl,
+                                price: adData.value.price,
+                                url: adData.value.url
+                            })
+                        }
+                    });
+                } else {
+                    console.warn('未知资源类型，无法跳转');
+                }
             };
 
             const showAdIfNeeded = () => {
@@ -313,6 +369,25 @@
     .ad-content {
         text-align: center;
         padding: 20px;
+    }
+
+    * 广告预览区域 *
+    .ad-preview {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        overflow: hidden; /* 防止内容溢出 */
+        max-width: 100%;
+    }
+
+    /* 广告图片 */
+    .ad-image {
+        width: 100%; /* 图片宽度不超过父元素 */
+        height: auto; /* 高度自适应 */
+        max-height: 300px; /* 限制图片最大高度 */
+        object-fit: contain; /* 保持比例且不裁剪 */
+        border-radius: 4px;
+        margin-bottom: 15px;
     }
 
     @media (max-width: 992px) {

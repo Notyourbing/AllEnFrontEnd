@@ -258,9 +258,9 @@
           <a v-else :href="row.mediaUrl" target="_blank">打开媒体</a>
         </template>
       </el-table-column>
-      <el-table-column prop="targetUrl" label="跳转链接" min-width="220">
+      <el-table-column prop="targetId" label="对应资源ID" min-width="220">
         <template #default="{ row }">
-          <a :href="row.targetUrl" target="_blank">{{ row.targetUrl }}</a>
+          <a :href="row.targetId" target="_blank">{{ row.targetId }}</a>
         </template>
       </el-table-column>
       <el-table-column prop="context" label="文案" min-width="220" />
@@ -302,8 +302,8 @@
           </div>
         </div>
       </el-form-item>
-      <el-form-item label="跳转链接">
-        <el-input v-model="adForm.targetUrl" placeholder="https://..." />
+      <el-form-item label="资源ID">
+        <el-input v-model="adForm.targetId" placeholder="请输入资源ID" />
       </el-form-item>
       <el-form-item label="广告文案">
         <el-input v-model="adForm.context" type="textarea" :rows="3" />
@@ -1199,7 +1199,7 @@ const adFormVisible = ref(false)
 const adForm = ref({
   id: '',
   mediaUrl: '',
-  targetUrl: '',
+  targetId: '',
   context: '',
   status: 1
 })
@@ -1222,12 +1222,12 @@ const openAdDialog = (row = null) => {
     adForm.value = {
       id: row.id,
       mediaUrl: row.mediaUrl,
-      targetUrl: row.targetUrl,
+      targetId: row.targetId,
       context: row.context,
       status: row.status
     }
   } else {
-    adForm.value = { id: '', mediaUrl: '', targetUrl: '', context: '', status: 1 }
+    adForm.value = { id: '', mediaUrl: '', targetId: '', context: '', status: 1 }
   }
   adFormVisible.value = true
 }
@@ -1237,7 +1237,7 @@ const saveAd = async () => {
     await axios.post(`/api/admin/ads`, {
       id: adForm.value.id || null,
       mediaUrl: adForm.value.mediaUrl,
-      targetUrl: adForm.value.targetUrl,
+      targetId: adForm.value.targetId,
       context: adForm.value.context,
       status: adForm.value.status
     })
