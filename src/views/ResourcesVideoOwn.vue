@@ -65,8 +65,9 @@
                                controls
                                controlsList="nodownload"
                                :poster="resource.previewUrl || defaultCoverImage"
+                               @timeupdate="checkTime"
                                oncontextmenu="return false">
-                            <source src="/ResourcesVideo/demo.mp4" type="video/mp4" />
+                            <source :src="resource.url" type="video/mp4" />
                         </video>
                     </div>
                 </el-card>
@@ -133,7 +134,7 @@
                             id: selectedAd.id,
                             title: selectedAd.title,
                             description: selectedAd.description,
-                            skillType: selectedAd.skillType,
+                            skillype: selectedAd.skillType,
                             examType: selectedAd.examType,
                             materialType: selectedAd.materialType,
                             price: selectedAd.price,
@@ -146,9 +147,14 @@
             });
 
             // 检查用户是否为VIP
-            const isVip = () => { 
-                return false; 
+            const isVip = async () => {
+                const stored = JSON.parse(localStorage.getItem('user') || '{}'); 
+                const res = await api.get('/api/paying/category', { params: { userId: stored.Id } });
+                // 判断 category 是否为 VIP
+                console.log('用户类型：', res.data.category);
+                return res.data.category === 'VIP';
             };
+
 
             const startCountdown = () => {
                 timer = window.setInterval(() => {
@@ -177,9 +183,9 @@
                                 id: adData.value.id,
                                 title: adData.value.title,
                                 description: adData.value.description,
-                                skillType: adData.value.skillType,
-                                examType: adData.value.examType,
-                                previewUrl: adData.value.previewUrl,
+                                type: adData.value.skillType,
+                                level: adData.value.examType,
+                                previewImage: adData.value.previewUrl,
                                 price: adData.value.price,
                                 url: adData.value.url
                             })
@@ -194,9 +200,9 @@
                                 id: adData.value.id,
                                 title: adData.value.title,
                                 description: adData.value.description,
-                                skillType: adData.value.skillType,
-                                examType: adData.value.examType,
-                                previewUrl: adData.value.previewUrl,
+                                type: adData.value.skillType,
+                                level: adData.value.examType,
+                                previewImage: adData.value.previewUrl,
                                 price: adData.value.price,
                                 url: adData.value.url
                             })
