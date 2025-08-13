@@ -39,7 +39,7 @@
                                :poster="resource.previewImage || defaultCoverImage"
                                @timeupdate="checkTime"
                                oncontextmenu="return false">
-                          <source src="/ResourcesVideo/demo.mp4" type="video/mp4" />
+                            <source :src="resource.url" type="video/mp4" />
                         </video>
                     </div>
                 </el-card>
@@ -113,6 +113,8 @@
             const defaultCoverImage = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlq4b9QpuZJYMIq_Z8gksyR-NtNf19aF9isw&s';
             const resource = ref(JSON.parse(route.query.resourceData as string || '{}'));
 
+            console.log('获取的资源', resource);
+
             // 购买相关状态
             const showPurchaseDialog = ref(false);
             const purchaseResource = ref<any>({});
@@ -132,7 +134,7 @@
                     '阅读': '阅读',
                     '写作': '写作'
                 };
-                return map[type] || '其他';
+                return map[type?.trim()] || '其他';
             };
 
             const goBack = () => {
