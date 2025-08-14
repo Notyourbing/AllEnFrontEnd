@@ -83,9 +83,6 @@
                 <el-button type="primary" @click="goModule('course/'+c.id)">开始学习</el-button>
                 <el-button plain @click="goModule('preview/'+c.id)">试听</el-button>
               </div>
-      <el-button type="danger" @click="goModule('adventure')" class="adventure-btn">
-        🗺️ Adventure Path
-      </el-button>
             </div>
           </el-card>
         </el-col>
@@ -112,31 +109,11 @@ import { useRouter } from 'vue-router'
 export default defineComponent({
   name: 'Home',
   setup() {
-    const router = useRouter()
     const backendMsg = ref<string>('')
-    const router = useRouter()
 
     const goModule = (module: string) => {
       router.push({name: module})
       console.log(`跳转到 ${module} 模块`)
-      
-      // 根据模块类型进行路由跳转
-      switch(module) {
-        case 'vocabulary':
-          router.push('/word_learning')
-          break
-        case 'grammar':
-          router.push('/read_learning')
-          break
-        case 'listening':
-          router.push('/listening_practice')
-          break
-        case 'adventure':
-          router.push('/adventure')
-          break
-        default:
-          console.log('未知模块')
-      }
     }
 
     const callBackend = async () => {
@@ -425,20 +402,55 @@ const icons = {
   border-radius: 18px; height: 100%; overflow: hidden; cursor: pointer;
   border: 1px solid #eef1ff;
 }
+.rec-item__left{ padding: 18px 18px; display:flex; flex-direction:column; justify-content:center; }
+.rec-item__left h3{ font-size: 20px; font-weight: 800; margin: 4px 0; color: var(--text-1);}
+.rec-item__left p{ color: var(--text-2); margin-bottom: 8px;}
+.rec-item__tags .el-tag{ margin-right: 6px; background: linear-gradient(90deg, var(--allen-pink), var(--allen-blue)); border: none;}
+.rec-item__right{ position: relative; }
+.rec-item__right img{ width: 100%; height: 100%; object-fit: cover; }
 
-.card p {
-  margin-bottom: 3vh;
-  font-size: calc(14px + 0.5vw);
-  color: #606266;
+
+/* 热门课程 */
+.popular{ margin-top: 8px; }
+.course-card{
+  border-radius: 16px; overflow: hidden;
+  transition: transform .25s ease, box-shadow .25s ease;
 }
-
-.actions {
-  display: flex;
-  justify-content: space-around;
-  margin-bottom: 1.5rem;
+.course-card:hover{
+  transform: translateY(-6px); box-shadow: 0 16px 36px rgba(0,0,0,0.08);
 }
+.course-card__cover{ position: relative; height: 160px; overflow: hidden; }
+.course-card__cover img{ width: 100%; height: 100%; object-fit: cover; }
+.course-card__badge{
+  position: absolute; top: 10px; right: 10px;
+  background: linear-gradient(90deg, var(--allen-pink), var(--allen-blue));
+  border: none;
+}
+.course-card__body{ padding-top: 10px; }
+.course-card__title{ font-size: 16px; font-weight: 800; margin-bottom: 4px; color: var(--text-1); }
+.course-card__desc{ color: var(--text-2); min-height: 36px; }
+.course-card__meta{
+  display:flex; align-items:center; justify-content: space-between; margin: 8px 0 6px;
+}
+.course-card__meta__hours{ font-size: 12px; color: var(--text-2); }
+.course-card__actions{ display:flex; gap: 8px; }
 
-.api-demo {
-  margin-top: 20px;
+/* ========== Backend area (保留) ========== */
+.backend{ margin-top: 18px; }
+.backend-card{ border-radius: 16px; }
+.backend-row{
+  display:flex; align-items:center; justify-content: space-between; gap: 12px;
+}
+#welcome{
+  font-size: clamp(22px, 3.6vw, 32px);
+  font-weight: 900;
+  color: var(--allen-pink);
+}
+.backend-msg{ color: var(--text-2); }
+
+/* 响应式 */
+@media (max-width: 768px){
+  .rec-item{ grid-template-columns: 1fr; }
+  .hero__stats{ grid-template-columns: repeat(3, 1fr); }
 }
 </style>
