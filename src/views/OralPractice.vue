@@ -64,6 +64,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, nextTick } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
+import { completeLevel as completeAdventureLevel } from '../utils/localProgress';
 import { ElMessage } from 'element-plus';
 import 'element-plus/es/components/message/style/css';
 

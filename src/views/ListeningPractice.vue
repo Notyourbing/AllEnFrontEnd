@@ -130,6 +130,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue';
 import { Search, ArrowLeft, Trophy } from '@element-plus/icons-vue';
+import { useRouter, useRoute } from 'vue-router';
+import { completeLevel as completeAdventureLevel } from '../utils/localProgress';
 import api from '../utils/axios'
 // —— 定义几个接口，避免 any —— 
 interface Paper {

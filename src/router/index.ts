@@ -24,6 +24,7 @@ import StudyPlansView from '../views/StudyPlansView.vue'
 import AddNewStudyPlan from '../views/AddNewStudyPlan.vue';
 import ResourcesVideoOwn from '../views/ResourcesVideoOwn.vue';
 import ResourcesDocumentOwn from '../views/ResourcesDocumentOwn.vue';
+import AdventurePath from '../views/AdventurePath.vue';
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -141,6 +142,11 @@ const routes: Array<RouteRecordRaw> = [
     path: '/user/achievements',
     name: 'MyAchievements',
     component: MyAchievements
+  },
+  {
+    path: '/adventure',
+    name: 'AdventurePath',
+    component: AdventurePath
   }
 ]
 

@@ -6,6 +6,9 @@
       <el-button type="primary" @click="goModule('vocabulary')">Word Learning</el-button>
       <el-button type="success" @click="goModule('grammar')">Reading</el-button>
       <el-button type="warning" @click="goModule('listening')">Listening Practice</el-button>
+      <el-button type="danger" @click="goModule('adventure')" class="adventure-btn">
+        🗺️ Adventure Path
+      </el-button>
     </div>
     <div class="api-demo">
       <el-button type="info" @click="callBackend">调用后端</el-button>
@@ -15,15 +18,34 @@
 
 <script lang="ts">
 import { defineComponent, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 export default defineComponent({
   name: 'Home',
   setup() {
     const backendMsg = ref<string>('')
+    const router = useRouter()
 
     const goModule = (module: string) => {
       console.log(`跳转到 ${module} 模块`)
-      // 此处可以调用 router.push({ name: module }) 进行实际路由跳转
+      
+      // 根据模块类型进行路由跳转
+      switch(module) {
+        case 'vocabulary':
+          router.push('/word_learning')
+          break
+        case 'grammar':
+          router.push('/read_learning')
+          break
+        case 'listening':
+          router.push('/listening_practice')
+          break
+        case 'adventure':
+          router.push('/adventure')
+          break
+        default:
+          console.log('未知模块')
+      }
     }
 
     const callBackend = async () => {
@@ -71,8 +93,27 @@ export default defineComponent({
 
 .actions {
   display: flex;
-  justify-content: space-around;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
   margin-bottom: 1.5rem;
+}
+
+.actions .el-button {
+  margin: 5px;
+}
+
+.adventure-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+  border: none !important;
+  font-weight: 600;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+  transition: all 0.3s ease;
+}
+
+.adventure-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
 }
 
 .api-demo {
