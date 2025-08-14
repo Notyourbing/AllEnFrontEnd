@@ -69,8 +69,8 @@
             };
             
             const goHome = () => {
-            router.push("/home");
-            activeIndex.value = "/home";
+                router.push("/home");
+                activeIndex.value = "/home";
             };
 
             
@@ -157,7 +157,6 @@
   padding: 0 20px;
   border: 0;
   font-weight: 600;
-  font-size: 24px;
 }
 
 .navbar-left {
@@ -169,6 +168,7 @@
   flex: 1;
   display: flex;
   justify-content: center;
+  --el-menu-item-font-size: 16px;
 }
 
 .navbar-right {
@@ -177,8 +177,8 @@
 }
     
 .home-icon {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   cursor: pointer;
 }
 
@@ -205,5 +205,6 @@
 :deep(.el-menu--horizontal) {
   border-bottom: none !important;
 }
+
 
 </style>
