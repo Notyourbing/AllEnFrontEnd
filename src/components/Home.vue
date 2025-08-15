@@ -109,7 +109,6 @@ import { useRouter } from 'vue-router'
 export default defineComponent({
   name: 'Home',
   setup() {
-    const router = useRouter()
     const backendMsg = ref<string>('')
 
     const goModule = (module: string) => {
