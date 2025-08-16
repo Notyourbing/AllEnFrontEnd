@@ -56,7 +56,7 @@ export interface UserAdventureTreasure {
  */
 export const getAllAdventures = async (): Promise<Adventure[]> => {
   try {
-    const response = await axios.get('https://localhost:7071/api/Adventure')
+    const response = await axios.get('/api/Adventure')
     return response.data
   } catch (error) {
     console.error('获取关卡信息失败:', error)
@@ -69,7 +69,7 @@ export const getAllAdventures = async (): Promise<Adventure[]> => {
  */
 export const getAllTreasures = async (): Promise<AdventureTreasure[]> => {
   try {
-    const response = await axios.get('https://localhost:7071/api/AdventureTreasure')
+    const response = await axios.get('/api/AdventureTreasure')
     return response.data
   } catch (error) {
     console.error('获取宝箱信息失败:', error)
@@ -82,7 +82,7 @@ export const getAllTreasures = async (): Promise<AdventureTreasure[]> => {
  */
 export const getUserAdventureProgress = async (userId: number): Promise<UserAdventureProgress[]> => {
   try {
-    const response = await axios.get(`https://localhost:7071/api/UserAdventure/${userId}`)
+    const response = await axios.get(`/api/UserAdventure/${userId}`)
     return response.data
   } catch (error) {
     console.error('获取用户关卡进度失败:', error)
@@ -102,7 +102,7 @@ export const completeAdventure = async (
   }
 ): Promise<{ success: boolean, rewards?: any }> => {
   try {
-    const response = await axios.post(`https://localhost:7071/api/UserAdventure/${userId}/${adventureId}/complete`, data)
+    const response = await axios.post(`/api/UserAdventure/${userId}/${adventureId}/complete`, data)
     return response.data
   } catch (error) {
     console.error('完成关卡失败:', error)
@@ -115,7 +115,7 @@ export const completeAdventure = async (
  */
 export const getUserOpenedTreasures = async (userId: number): Promise<UserAdventureTreasure[]> => {
   try {
-    const response = await axios.get(`https://localhost:7071/api/UserAdventureTreasure/${userId}`)
+    const response = await axios.get(`/api/UserAdventureTreasure/${userId}`)
     return response.data || []
   } catch (error: any) {
     console.error('获取用户宝箱信息失败:', error)
@@ -137,7 +137,7 @@ export const openTreasure = async (
   treasureId: number
 ): Promise<{ success: boolean, rewards: any }> => {
   try {
-    const response = await axios.post(`https://localhost:7071/api/UserAdventureTreasure/${userId}/${treasureId}/open`)
+    const response = await axios.post(`/api/UserAdventureTreasure/${userId}/${treasureId}/open`)
     return response.data
   } catch (error) {
     console.error('开启宝箱失败:', error)
@@ -156,7 +156,7 @@ export const updateUserAdventureStatus = async (
   try {
     console.log(`调用API更新关卡状态: userId=${userId}, adventureId=${adventureId}, status=${status}`)
     const response = await axios.put(
-      `https://localhost:7071/api/UserAdventure/${userId}/${adventureId}`,
+      `/api/UserAdventure/${userId}/${adventureId}`,
       JSON.stringify(status),
       {
         headers: {

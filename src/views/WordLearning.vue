@@ -191,7 +191,7 @@ export default defineComponent({
     const updateWordLearnStatus = async (wordId: number, learned: boolean) => {
       try {
         const response = await fetch(
-          `https://localhost:7071/api/Word/user/learn/${userId.value}/${wordId}`, 
+          `/api/Word/user/learn/${userId.value}/${wordId}`, 
           {
             method: 'PUT',
             headers: {
@@ -213,7 +213,7 @@ export default defineComponent({
     const updateWordBookmarkStatus = async (wordId: number, bookmarked: boolean) => {
       try {
         const response = await fetch(
-          `https://localhost:7071/api/Word/user/bookmark/${userId.value}/${wordId}`, 
+          `/api/Word/user/bookmark/${userId.value}/${wordId}`, 
           {
             method: 'PUT',
             headers: {
@@ -252,7 +252,7 @@ export default defineComponent({
         });
         
         const response = await fetch(
-          `https://localhost:7071/api/Word/user/${userId.value}?${queryParams.toString()}`
+          `/api/Word/user/${userId.value}?${queryParams.toString()}`
         );
         
         if (!response.ok) throw new Error('Network response was not ok');
@@ -294,7 +294,7 @@ export default defineComponent({
     // 从后端获取单词数据
     const fetchWord = async (id: number): Promise<Word> => {
       try {
-        const response = await fetch(`https://localhost:7071/api/Word/by-id/${id}`);
+        const response = await fetch(`/api/Word/by-id/${id}`);
         if (!response.ok) throw new Error('Network response was not ok');
         
         const data: ApiWordResponse = await response.json();
@@ -328,7 +328,7 @@ export default defineComponent({
 
     // const fetchWord = async (id: number): Promise<Word> => {
     //   try {
-    //     const response = await fetch(`https://localhost:7071/api/Word/by-id/${id}`);
+    //     const response = await fetch(`/api/Word/by-id/${id}`);
     //     if (!response.ok) throw new Error('Network response was not ok');
         
     //     const data: ApiWordResponse = await response.json();
@@ -719,7 +719,7 @@ export default defineComponent({
       try {
         // 1. 获取用户所有学习计划
         const response = await fetch(
-          `https://localhost:7071/api/UserStudyPlan/DetailsByUser/${userId.value}`
+          `/api/UserStudyPlan/DetailsByUser/${userId.value}`
         );
         
         if (!response.ok) throw new Error('获取学习计划失败');
@@ -751,7 +751,7 @@ export default defineComponent({
           // ElMessage.success(updatedPlan.planId);
 
           const updateResponse = await fetch(
-            `https://localhost:7071/api/UserStudyPlan/${userId.value}/${plan.planId}`,
+            `/api/UserStudyPlan/${userId.value}/${plan.planId}`,
             {
               method: 'PUT',
               headers: {

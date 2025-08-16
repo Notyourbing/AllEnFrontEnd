@@ -110,15 +110,32 @@ export default defineComponent({
   name: 'Home',
   setup() {
     const backendMsg = ref<string>('')
-
+   const router = useRouter()
     const goModule = (module: string) => {
       router.push({name: module})
       console.log(`跳转到 ${module} 模块`)
+
+      switch(module) {
+        case 'vocabulary':
+          router.push('/word_learning')
+          break
+        case 'grammar':
+          router.push('/read_learning')
+          break
+        case 'listening':
+          router.push('/listening_practice')
+          break
+        case 'adventure':
+          router.push('/adventure')
+          break
+        default:
+          console.log('未知模块')
+      }
     }
 
     const callBackend = async () => {
       try {
-        const response = await fetch('https://localhost:7071/api/english/hello')
+        const response = await fetch('/api/english/hello');
         const result = await response.json()
         backendMsg.value = result.message
       } catch (error) {

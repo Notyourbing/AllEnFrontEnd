@@ -998,7 +998,7 @@ const finishPractice = async () => {
       // 如果是闯关模式且得分达到要求，完成对应关卡
       if (isAdventureMode.value && levelId.value && response.totalScore >= response.maxPossibleScore * 0.6) {
         const success = completeAdventureLevel(levelId.value);
-        if (success) {
+        if (await success) {
           completionMessage = `恭喜完成关卡 ${levelId.value}！得分: ${response.totalScore}/${response.maxPossibleScore}`;
           // 延迟跳转回闯关页面
           setTimeout(() => {
@@ -1057,7 +1057,7 @@ const updateAllActiveStudyPlans = async () => {
     }
 
     // 1. 获取用户所有学习计划详情
-    const response = await axios.get(`https://localhost:7071/api/UserStudyPlan/DetailsByUser/${currentUserId}`);
+    const response = await axios.get(`/api/UserStudyPlan/DetailsByUser/${currentUserId}`);
     const plans = response.data;
 
     // 2. 筛选出未完成的学习计划 (completed == 0)
@@ -1070,7 +1070,7 @@ const updateAllActiveStudyPlans = async () => {
         learnedArticleCount: (plan.learnedArticleCount || 0) + 1
       };
 
-      await axios.put(`https://localhost:7071/api/UserStudyPlan/${currentUserId}/${plan.planId}`, updatedPlanData, {
+      await axios.put(`/api/UserStudyPlan/${currentUserId}/${plan.planId}`, updatedPlanData, {
         headers: {
           'Content-Type': 'application/json'
         }

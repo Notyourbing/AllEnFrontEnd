@@ -12,7 +12,7 @@ export default defineConfig({
     proxy: {
       // 转发所有 /api 请求
       '/api': {
-        target: 'https://localhost:7071',
+        target: 'http://121.41.121.172',
         changeOrigin: true,
         secure: false,                  // 忽略自签名 HTTPS 证书
         rewrite: (path) => path,        // 不重写路径
@@ -31,13 +31,13 @@ export default defineConfig({
       },
       // 转发静态文件访问 /uploads
       '/uploads': {
-        target: 'https://localhost:7071',
+        target: 'http://121.41.121.172',
         changeOrigin: true,
         secure: false,
       },
       // 代理所有 /audio 请求到后端
       '/audio': {
-        target: 'https://localhost:7071',
+        target: 'http://121.41.121.172',
         changeOrigin: true,
         secure: false,
       }

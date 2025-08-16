@@ -236,7 +236,7 @@ const updateOralStudyPlans = async () => {
       try {
         // 1. 获取用户所有学习计划
         const response = await fetch(
-          `https://localhost:7071/api/UserStudyPlan/DetailsByUser/${userId.value}`
+          `/api/UserStudyPlan/DetailsByUser/${userId.value}`
         );
         
         if (!response.ok) throw new Error('获取学习计划失败');
@@ -255,7 +255,7 @@ const updateOralStudyPlans = async () => {
           };
           
           const updateResponse = await fetch(
-            `https://localhost:7071/api/UserStudyPlan/${userId.value}/${plan.planId}`,
+            `/api/UserStudyPlan/${userId.value}/${plan.planId}`,
             {
               method: 'PUT',
               headers: {
