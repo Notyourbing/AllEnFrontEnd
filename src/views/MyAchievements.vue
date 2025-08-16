@@ -14,7 +14,7 @@
         </div>
 
         <!-- 成就分类 -->
-        <div class="achievements-container">
+        <div class="achievements-container" v-loading="loading" element-loading-text="正在加载成就数据...">
             <AchievementCategory 
                 v-for="category in achievementCategories" 
                 :key="category.key"
@@ -54,23 +54,171 @@ import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { Check } from '@element-plus/icons-vue'
 import AchievementCategory from '../components/AchievementCategory.vue'
+import { getUserCompletedArticlesCount } from '../api/index'
+import api from '../utils/axios'
 
 // 响应式数据
 const router = useRouter()
 const dialogVisible = ref(false)
 const selectedAchievement = ref(null)
+const loading = ref(true)
 
-// 用户当前数据（硬编码，之后从后端获取）
+// 用户当前数据（从API获取）
 const userStats = ref({
-    totalArticles: 125,        // 累计阅读文章数
-    totalWords: 3420,          // 累计学习单词数
-    totalOralTime: 450,        // 累计口语练习时间（分钟）
-    totalListeningTime: 680,   // 累计听力时间（分钟）
-    dailyMaxArticles: 15,      // 一天最大阅读文章数
-    dailyMaxWords: 180,        // 一天最大学习单词数
-    dailyMaxOralTime: 60,      // 一天最大口语练习时间（分钟）
-    dailyMaxListeningTime: 90  // 一天最大听力时间（分钟）
+    totalArticles: 0,        // 累计阅读文章数 -> articleCount
+    totalWords: 0,          // 累计学习单词数 -> wordCount
+    totalOralTime: 0,        // 累计口语练习时间（分钟） -> oralTime
+    totalListeningTime: 0,   // 累计听力时间（分钟） -> listeningTime
+    dailyMaxArticles: 0,      // 一天最大阅读文章数 -> articlePerDay
+    dailyMaxWords: 0,        // 一天最大学习单词数 -> wordPerDay
+    dailyMaxOralTime: 0,      // 一天最大口语练习时间（分钟） -> oralPerDay
+    dailyMaxListeningTime: 0  // 一天最大听力时间（分钟） -> listeningPerDay
 })
+
+// 获取用户ID的函数
+const getUserId = () => {
+  try {
+    const userStr = localStorage.getItem('user')
+    if (userStr) {
+      const user = JSON.parse(userStr)
+      return user.Id || '114514' // 默认使用测试ID
+    }
+    return '114514' // 默认测试ID
+  } catch (error) {
+    console.error('获取用户ID失败:', error)
+    return '114514' // 默认测试ID
+  }
+}
+
+// 获取单词学习统计数据
+const fetchWordLearningStats = async (userId) => {
+  try {
+    // 获取总学习单词数 (hasLearned: 1)
+    const learnedResponse = await fetch(`/api/Word/user/${userId}?hasLearned=1`)
+    if (!learnedResponse.ok) throw new Error('获取已学单词失败')
+    const learnedData = await learnedResponse.json()
+    const totalWordsLearned = Array.isArray(learnedData.wordIds) ? learnedData.wordIds.length : 0
+    
+    // 从本地存储获取今日学习单词数（这个通常存储在前端）
+    const todayLearned = parseInt(localStorage.getItem('todayLearned') || '0')
+    
+    return {
+      totalWords: totalWordsLearned,
+      dailyMaxWords: todayLearned
+    }
+  } catch (error) {
+    console.error('获取单词学习统计失败:', error)
+    return {
+      totalWords: 0,
+      dailyMaxWords: 0
+    }
+  }
+}
+
+// 获取阅读文章统计数据
+const fetchReadingStats = async (userId) => {
+  try {
+    const numericUserId = parseInt(userId)
+    const result = await getUserCompletedArticlesCount(numericUserId)
+    // 注意：这里只能获取总完成数，单日最大需要其他方式获取
+    const todayArticles = parseInt(localStorage.getItem('todayReadArticles') || '0')
+    
+    return {
+      totalArticles: result.completedCount || 0,
+      dailyMaxArticles: todayArticles
+    }
+  } catch (error) {
+    console.error('获取阅读统计失败:', error)
+    return {
+      totalArticles: 0,
+      dailyMaxArticles: 0
+    }
+  }
+}
+
+// 获取听力练习统计数据
+const fetchListeningStats = async () => {
+  try {
+    const cntRes = await api.get('/api/listening-practice/completed/count')
+    const totalListeningTime = cntRes.data.count || 0
+    
+    // 从本地存储获取今日听力时间（如果有的话）
+    const todayListening = parseInt(localStorage.getItem('todayListeningTime') || '0')
+    
+    return {
+      totalListeningTime: totalListeningTime,
+      dailyMaxListeningTime: todayListening
+    }
+  } catch (error) {
+    console.error('获取听力统计失败:', error)
+    return {
+      totalListeningTime: 0,
+      dailyMaxListeningTime: 0
+    }
+  }
+}
+
+// 获取口语练习统计数据（目前可能没有专门的API，使用默认值）
+const fetchOralStats = async () => {
+  try {
+    // 从本地存储获取口语练习数据
+    const totalOral = parseInt(localStorage.getItem('totalOralTime') || '0')
+    const todayOral = parseInt(localStorage.getItem('todayOralTime') || '0')
+    
+    return {
+      totalOralTime: totalOral,
+      dailyMaxOralTime: todayOral
+    }
+  } catch (error) {
+    console.error('获取口语统计失败:', error)
+    return {
+      totalOralTime: 0,
+      dailyMaxOralTime: 0
+    }
+  }
+}
+
+// 加载用户学习记录
+const loadUserLearningRecord = async () => {
+  try {
+    loading.value = true
+    const userId = getUserId()
+    console.log('正在获取用户学习记录，用户ID:', userId)
+    
+    // 并行获取各个模块的统计数据
+    const [wordStats, readingStats, listeningStats, oralStats] = await Promise.all([
+      fetchWordLearningStats(userId),
+      fetchReadingStats(userId),
+      fetchListeningStats(),
+      fetchOralStats()
+    ])
+    
+    console.log('单词学习统计:', wordStats)
+    console.log('阅读统计:', readingStats)
+    console.log('听力统计:', listeningStats)
+    console.log('口语统计:', oralStats)
+    
+    // 合并所有统计数据
+    userStats.value = {
+      totalArticles: readingStats.totalArticles,
+      totalWords: wordStats.totalWords,
+      totalOralTime: oralStats.totalOralTime,
+      totalListeningTime: listeningStats.totalListeningTime,
+      dailyMaxArticles: readingStats.dailyMaxArticles,
+      dailyMaxWords: wordStats.dailyMaxWords,
+      dailyMaxOralTime: oralStats.dailyMaxOralTime,
+      dailyMaxListeningTime: listeningStats.dailyMaxListeningTime
+    }
+    
+    console.log('最终统计数据:', userStats.value)
+    ElMessage.success('成就数据加载完成')
+  } catch (error) {
+    console.error('加载用户学习记录失败:', error)
+    ElMessage.error('加载学习记录失败，显示默认数据')
+  } finally {
+    loading.value = false
+  }
+}
 
 // 成就分类配置
 const achievementCategories = ref([
@@ -80,29 +228,27 @@ const achievementCategories = ref([
         icon: 'Reading',
         achievements: [
             {
-                id: 'articles_50',
+                id: 'articles_1',
                 category: 'totalArticles',
                 title: '阅读新手',
-                description: '累计阅读50篇文章',
-                target: 50,
-                icon: 'Trophy',
-                unlockedAt: '2024-07-15'
+                description: '累计阅读1篇文章',
+                target: 1,
+                icon: 'Trophy'
             },
             {
-                id: 'articles_100',
+                id: 'articles_5',
+                category: 'totalArticles',
+                title: '阅读爱好者',
+                description: '累计阅读5篇文章',
+                target: 5,
+                icon: 'Trophy'
+            },
+            {
+                id: 'articles_10',
                 category: 'totalArticles',
                 title: '阅读达人',
-                description: '累计阅读100篇文章',
-                target: 100,
-                icon: 'Trophy',
-                unlockedAt: '2024-08-01'
-            },
-            {
-                id: 'articles_200',
-                category: 'totalArticles',
-                title: '阅读专家',
-                description: '累计阅读200篇文章',
-                target: 200,
+                description: '累计阅读10篇文章',
+                target: 10,
                 icon: 'Medal'
             }
         ]
@@ -113,29 +259,27 @@ const achievementCategories = ref([
         icon: 'Edit',
         achievements: [
             {
-                id: 'words_1000',
+                id: 'words_10',
                 category: 'totalWords',
                 title: '单词初学者',
-                description: '累计学习1000个单词',
-                target: 1000,
-                icon: 'School',
-                unlockedAt: '2024-06-20'
+                description: '累计学习10个单词',
+                target: 10,
+                icon: 'School'
             },
             {
-                id: 'words_3000',
+                id: 'words_50',
                 category: 'totalWords',
                 title: '单词收集家',
-                description: '累计学习3000个单词',
-                target: 3000,
-                icon: 'Star',
-                unlockedAt: '2024-08-05'
+                description: '累计学习50个单词',
+                target: 50,
+                icon: 'Star'
             },
             {
-                id: 'words_5000',
+                id: 'words_100',
                 category: 'totalWords',
                 title: '词汇大师',
-                description: '累计学习5000个单词',
-                target: 5000,
+                description: '累计学习100个单词',
+                target: 100,
                 icon: 'Star'
             }
         ]
@@ -146,28 +290,27 @@ const achievementCategories = ref([
         icon: 'Microphone',
         achievements: [
             {
-                id: 'oral_300',
+                id: 'oral_10',
                 category: 'totalOralTime',
                 title: '口语新手',
-                description: '累计口语练习300分钟',
-                target: 300,
-                icon: 'VideoPlay',
-                unlockedAt: '2024-07-10'
+                description: '累计口语练习10分钟',
+                target: 10,
+                icon: 'VideoPlay'
             },
             {
-                id: 'oral_600',
+                id: 'oral_30',
                 category: 'totalOralTime',
                 title: '口语爱好者',
-                description: '累计口语练习600分钟',
-                target: 600,
+                description: '累计口语练习30分钟',
+                target: 30,
                 icon: 'ChatDotRound'
             },
             {
-                id: 'oral_1000',
+                id: 'oral_60',
                 category: 'totalOralTime',
                 title: '口语专家',
-                description: '累计口语练习1000分钟',
-                target: 1000,
+                description: '累计口语练习60分钟',
+                target: 60,
                 icon: 'Medal'
             }
         ]
@@ -178,28 +321,27 @@ const achievementCategories = ref([
         icon: 'Headset',
         achievements: [
             {
-                id: 'listening_400',
+                id: 'listening_10',
                 category: 'totalListeningTime',
                 title: '听力新手',
-                description: '累计听力练习400分钟',
-                target: 400,
-                icon: 'Headset',
-                unlockedAt: '2024-07-01'
+                description: '累计听力练习10分钟',
+                target: 10,
+                icon: 'Headset'
             },
             {
-                id: 'listening_800',
+                id: 'listening_30',
                 category: 'totalListeningTime',
                 title: '听力达人',
-                description: '累计听力练习800分钟',
-                target: 800,
+                description: '累计听力练习30分钟',
+                target: 30,
                 icon: 'Service'
             },
             {
-                id: 'listening_1200',
+                id: 'listening_60',
                 category: 'totalListeningTime',
                 title: '听力专家',
-                description: '累计听力练习1200分钟',
-                target: 1200,
+                description: '累计听力练习60分钟',
+                target: 60,
                 icon: 'Medal'
             }
         ]
@@ -210,28 +352,27 @@ const achievementCategories = ref([
         icon: 'Calendar',
         achievements: [
             {
-                id: 'daily_articles_10',
+                id: 'daily_articles_1',
                 category: 'dailyMaxArticles',
-                title: '日读勤奋者',
-                description: '单日阅读10篇文章',
-                target: 10,
-                icon: 'Sunny',
-                unlockedAt: '2024-07-20'
+                title: '日读起步',
+                description: '单日阅读1篇文章',
+                target: 1,
+                icon: 'Sunny'
             },
             {
-                id: 'daily_articles_20',
+                id: 'daily_articles_3',
                 category: 'dailyMaxArticles',
-                title: '日读狂魔',
-                description: '单日阅读20篇文章',
-                target: 20,
+                title: '日读勤奋者',
+                description: '单日阅读3篇文章',
+                target: 3,
                 icon: 'Trophy'
             },
             {
-                id: 'daily_articles_30',
+                id: 'daily_articles_5',
                 category: 'dailyMaxArticles',
-                title: '阅读传奇',
-                description: '单日阅读30篇文章',
-                target: 30,
+                title: '日读专家',
+                description: '单日阅读5篇文章',
+                target: 5,
                 icon: 'Medal'
             }
         ]
@@ -242,28 +383,27 @@ const achievementCategories = ref([
         icon: 'ChatLineRound',
         achievements: [
             {
-                id: 'daily_words_100',
+                id: 'daily_words_10',
                 category: 'dailyMaxWords',
                 title: '单词学习者',
-                description: '单日学习100个单词',
-                target: 100,
-                icon: 'Trophy',
-                unlockedAt: '2024-07-25'
+                description: '单日学习10个单词',
+                target: 10,
+                icon: 'Trophy'
             },
             {
-                id: 'daily_words_200',
+                id: 'daily_words_30',
                 category: 'dailyMaxWords',
                 title: '记忆达人',
-                description: '单日学习200个单词',
-                target: 200,
+                description: '单日学习30个单词',
+                target: 30,
                 icon: 'Star'
             },
             {
-                id: 'daily_words_300',
+                id: 'daily_words_50',
                 category: 'dailyMaxWords',
-                title: '超级大脑',
-                description: '单日学习300个单词',
-                target: 300,
+                title: '学习专家',
+                description: '单日学习50个单词',
+                target: 50,
                 icon: 'Medal'
             }
         ]
@@ -274,29 +414,27 @@ const achievementCategories = ref([
         icon: 'ChatRound',
         achievements: [
             {
-                id: 'daily_oral_30',
+                id: 'daily_oral_5',
+                category: 'dailyMaxOralTime',
+                title: '口语起步',
+                description: '单日口语练习5分钟',
+                target: 5,
+                icon: 'Clock'
+            },
+            {
+                id: 'daily_oral_15',
                 category: 'dailyMaxOralTime',
                 title: '口语坚持者',
-                description: '单日口语练习30分钟',
-                target: 30,
-                icon: 'Clock',
-                unlockedAt: '2024-08-01'
+                description: '单日口语练习15分钟',
+                target: 15,
+                icon: 'Timer'
             },
             {
-                id: 'daily_oral_60',
+                id: 'daily_oral_30',
                 category: 'dailyMaxOralTime',
                 title: '表达能手',
-                description: '单日口语练习60分钟',
-                target: 60,
-                icon: 'Timer',
-                unlockedAt: '2024-08-03'
-            },
-            {
-                id: 'daily_oral_90',
-                category: 'dailyMaxOralTime',
-                title: '口语马拉松',
-                description: '单日口语练习90分钟',
-                target: 90,
+                description: '单日口语练习30分钟',
+                target: 30,
                 icon: 'Medal'
             }
         ]
@@ -307,29 +445,27 @@ const achievementCategories = ref([
         icon: 'Service',
         achievements: [
             {
-                id: 'daily_listening_60',
+                id: 'daily_listening_5',
+                category: 'dailyMaxListeningTime',
+                title: '听力起步',
+                description: '单日听力练习5分钟',
+                target: 5,
+                icon: 'AlarmClock'
+            },
+            {
+                id: 'daily_listening_15',
                 category: 'dailyMaxListeningTime',
                 title: '专注听众',
-                description: '单日听力练习60分钟',
-                target: 60,
-                icon: 'AlarmClock',
-                unlockedAt: '2024-07-18'
+                description: '单日听力练习15分钟',
+                target: 15,
+                icon: 'UserFilled'
             },
             {
-                id: 'daily_listening_90',
+                id: 'daily_listening_30',
                 category: 'dailyMaxListeningTime',
                 title: '听力专家',
-                description: '单日听力练习90分钟',
-                target: 90,
-                icon: 'UserFilled',
-                unlockedAt: '2024-08-02'
-            },
-            {
-                id: 'daily_listening_120',
-                category: 'dailyMaxListeningTime',
-                title: '听力传奇',
-                description: '单日听力练习120分钟',
-                target: 120,
+                description: '单日听力练习30分钟',
+                target: 30,
                 icon: 'Medal'
             }
         ]
@@ -346,9 +482,17 @@ const isUnlocked = (achievement) => {
 }
 
 const formatUnlockDate = (dateString) => {
-    if (!dateString) return ''
-    const date = new Date(dateString)
-    return date.toLocaleDateString('zh-CN', {
+    // 如果有具体的解锁日期，显示该日期
+    if (dateString) {
+        const date = new Date(dateString)
+        return date.toLocaleDateString('zh-CN', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        })
+    }
+    // 如果没有具体日期但成就已解锁，显示今天
+    return new Date().toLocaleDateString('zh-CN', {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit'
@@ -356,6 +500,12 @@ const formatUnlockDate = (dateString) => {
 }
 
 const showAchievementDetail = (achievement) => {
+    console.log('显示成就详情:', achievement)
+    console.log('当前用户数据:', userStats.value)
+    console.log('成就类别值:', getCurrentValue(achievement.category))
+    console.log('成就目标:', achievement.target)
+    console.log('是否解锁:', isUnlocked(achievement))
+    
     selectedAchievement.value = achievement
     dialogVisible.value = true
 }
@@ -366,9 +516,8 @@ const goBackToUserCenter = () => {
 
 // 组件挂载
 onMounted(() => {
-    // 这里之后可以调用API获取用户真实数据
-    // loadUserAchievements()
-    ElMessage.success('成就数据加载完成')
+    // 加载用户真实学习数据
+    loadUserLearningRecord()
 })
 </script>
 
