@@ -18,6 +18,19 @@ export interface Adventure {
   isActive: boolean
 }
 
+// 用户学习记录接口类型定义
+export interface UserLearningRecord {
+  userId: string
+  articleCount: number      // 累计阅读文章数
+  wordCount: number        // 累计学习单词数
+  oralTime: number         // 累计口语练习时间（分钟）
+  listeningTime: number    // 累计听力时间（分钟）
+  articlePerDay: number    // 单日最大阅读文章数
+  wordPerDay: number       // 单日最大学习单词数
+  oralPerDay: number       // 单日最大口语练习时间（分钟）
+  listeningPerDay: number  // 单日最大听力时间（分钟）
+}
+
 export interface AdventureTreasure {
   id: number
   levelNumber: number
@@ -170,5 +183,33 @@ export const updateUserAdventureStatus = async (
   } catch (error) {
     console.error('更新关卡状态失败:', error)
     throw error
+  }
+}
+
+/**
+ * 获取用户学习记录
+ */
+export const getUserLearningRecord = async (userId: string): Promise<UserLearningRecord> => {
+  try {
+    const response = await axios.get(`https://localhost:7071/api/UserLearningRecord/${userId}`)
+    if (response.data.success) {
+      return response.data.data
+    } else {
+      throw new Error(response.data.message || '获取用户学习记录失败')
+    }
+  } catch (error: any) {
+    console.error('获取用户学习记录失败:', error)
+    // 返回默认值，避免页面崩溃
+    return {
+      userId: userId,
+      articleCount: 0,
+      wordCount: 0,
+      oralTime: 0,
+      listeningTime: 0,
+      articlePerDay: 0,
+      wordPerDay: 0,
+      oralPerDay: 0,
+      listeningPerDay: 0
+    }
   }
 }
