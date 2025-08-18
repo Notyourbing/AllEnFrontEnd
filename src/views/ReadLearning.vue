@@ -3,9 +3,10 @@
     <!-- 页面头部：标题和说明 -->
     <header class="page-header">
       <h1>阅读训练</h1>
-      <p>按课程类别、文章类型或难度筛选阅读材料，提升您的阅读理解能力</p>
+      <p v-if="!isAdventureMode">按课程类别、文章类型或难度筛选阅读材料，提升您的阅读理解能力</p>
+      <p v-else class="adventure-mode-tip">🗺️ 闯关模式 - 关卡 {{ levelId }}：完成阅读练习并获得60%以上的分数即可通过关卡</p>
       <!-- 用户完成文章数显示区域 -->
-      <div class="user-stats">
+      <div class="user-stats" v-if="!isAdventureMode">
         <el-tag type="success" size="large" effect="light">
           <el-icon class="stats-icon"><Trophy /></el-icon>
           您已完成 <span class="completed-count">{{ completedArticlesCount }}</span> 篇文章阅读练习
@@ -383,6 +384,8 @@
 import { ref, reactive, onMounted, onUnmounted, onActivated, computed, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Search, ArrowLeft, ArrowRight, Clock, Document, Timer, Calendar, Loading, Trophy } from '@element-plus/icons-vue';
+import { useRouter, useRoute } from 'vue-router';
+import { completeLevel as completeAdventureLevel } from '../utils/localProgress';
 import { getArticles, getArticleById, submitArticleAnswers, getUserCompletedArticlesCount, getUserArticleHighestScore, type Article, type ArticleDetail, type ArticleParams, type Question, type SubmitAnswersRequest } from '../api';
 
 // 默认封面图片 - Base64编码的内联图片（蓝色背景+文字标识）
@@ -394,6 +397,13 @@ interface ExtendedArticle extends Article {
 }
 
 // ===== 响应式状态 =====
+
+const router = useRouter();
+const route = useRoute();
+
+// 获取闯关参数
+const levelId = ref(route.query.levelId ? parseInt(route.query.levelId as string) : null);
+const isAdventureMode = ref(!!levelId.value);
 
 /**
  * 用户ID
@@ -983,7 +993,21 @@ const finishPractice = async () => {
       practiceResult.value = response;
       practiceCompleted.value = true;
 
-      ElMessage.success(`练习已完成！您的得分是: ${response.totalScore}/${response.maxPossibleScore}`);
+      let completionMessage = `练习已完成！您的得分是: ${response.totalScore}/${response.maxPossibleScore}`;
+
+      // 如果是闯关模式且得分达到要求，完成对应关卡
+      if (isAdventureMode.value && levelId.value && response.totalScore >= response.maxPossibleScore * 0.6) {
+        const success = completeAdventureLevel(levelId.value);
+        if (await success) {
+          completionMessage = `恭喜完成关卡 ${levelId.value}！得分: ${response.totalScore}/${response.maxPossibleScore}`;
+          // 延迟跳转回闯关页面
+          setTimeout(() => {
+            router.push('/adventure');
+          }, 3000);
+        }
+      }
+
+      ElMessage.success(completionMessage);
 
       // 完成练习后更新用户完成文章数量
       fetchCompletedArticlesCount();
@@ -1033,7 +1057,7 @@ const updateAllActiveStudyPlans = async () => {
     }
 
     // 1. 获取用户所有学习计划详情
-    const response = await axios.get(`https://localhost:7071/api/UserStudyPlan/DetailsByUser/${currentUserId}`);
+    const response = await axios.get(`/api/UserStudyPlan/DetailsByUser/${currentUserId}`);
     const plans = response.data;
 
     // 2. 筛选出未完成的学习计划 (completed == 0)
@@ -1046,7 +1070,7 @@ const updateAllActiveStudyPlans = async () => {
         learnedArticleCount: (plan.learnedArticleCount || 0) + 1
       };
 
-      await axios.put(`https://localhost:7071/api/UserStudyPlan/${currentUserId}/${plan.planId}`, updatedPlanData, {
+      await axios.put(`/api/UserStudyPlan/${currentUserId}/${plan.planId}`, updatedPlanData, {
         headers: {
           'Content-Type': 'application/json'
         }
@@ -1764,5 +1788,18 @@ onUnmounted(() => {
 .wrong-option {
   border: 1px solid #f56c6c !important;
   background-color: rgba(245, 108, 108, 0.1);
+}
+
+/* 闯关模式样式 */
+.adventure-mode-tip {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  margin: 15px 0;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }
 </style>

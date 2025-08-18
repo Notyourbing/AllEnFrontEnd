@@ -20,6 +20,7 @@
         <el-menu-item index="feedback">用户反馈</el-menu-item>
         <el-menu-item index="users">用户管理</el-menu-item>
         <el-menu-item index="materials">课程管理</el-menu-item>
+        <el-menu-item index="ads">广告管理</el-menu-item>
       </el-menu>
       
       <div class="admin-section">
@@ -51,6 +52,14 @@
                   <i class="el-icon-collection"></i>
                   <h3>课程管理</h3>
                   <p>管理课程的上架和下架</p>
+                </div>
+              </el-card>
+
+              <el-card class="action-card" @click="currentView = 'ads'">
+                <div class="card-content">
+                  <i class="el-icon-collection"></i>
+                  <h3>广告管理</h3>
+                  <p>管理广告的上架和下架</p>
                 </div>
               </el-card>
             </div>
@@ -224,6 +233,92 @@
               </el-dialog>
             </div>
           
+
+            <!-- 广告管理） -->
+<div v-if="currentView === 'ads'" class="ads-view">
+  <el-card shadow="hover">
+    <div class="card-header">
+      <span>广告管理</span>
+      <div class="actions">
+        <el-button type="primary" @click="openAdDialog()">新建广告</el-button>
+        <el-button @click="fetchAds">刷新</el-button>
+      </div>
+    </div>
+
+    <el-table
+      :data="adList.slice((adPagination.currentPage-1)*adPagination.pageSize, adPagination.currentPage*adPagination.pageSize)"
+      v-loading="adLoading"
+      border
+    >
+      <el-table-column prop="id" label="ID" width="220" />
+      <el-table-column prop="mediaUrl" label="媒体预览" width="200">
+        <template #default="{ row }">
+          <img v-if="row.mediaUrl?.match(/\.(png|jpg|jpeg|gif|webp)$/i)"
+               :src="row.mediaUrl" style="width:120px;height:70px;object-fit:cover;border-radius:8px" />
+          <a v-else :href="row.mediaUrl" target="_blank">打开媒体</a>
+        </template>
+      </el-table-column>
+      <el-table-column prop="targetId" label="对应资源ID" min-width="220">
+        <template #default="{ row }">
+          <a :href="row.targetId" target="_blank">{{ row.targetId }}</a>
+        </template>
+      </el-table-column>
+      <el-table-column prop="context" label="文案" min-width="220" />
+      <el-table-column prop="status" label="状态" width="140">
+        <template #default="{ row }">
+          <el-switch :model-value="row.status === 1"
+                     active-text="启用" inactive-text="停用"
+                     @change="() => toggleAdStatus(row)" />
+        </template>
+      </el-table-column>
+      <el-table-column prop="clickCount" label="点击数" width="100" />
+      <el-table-column label="操作" width="200" fixed="right">
+        <template #default="{ row }">
+          <el-button size="small" @click="openAdDialog(row)">编辑</el-button>
+          <el-button size="small" type="danger" @click="removeAd(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <div style="display:flex;justify-content:flex-end;margin-top:12px">
+      <el-pagination
+        v-model:current-page="adPagination.currentPage"
+        v-model:page-size="adPagination.pageSize"
+        :total="adPagination.total"
+        layout="prev, pager, next, sizes, total" />
+    </div>
+  </el-card>
+
+  <!-- 新建/编辑 广告弹窗 -->
+  <el-dialog v-model="adFormVisible" title="广告信息" width="680px">
+    <el-form :model="adForm" label-width="100px">
+      <el-form-item label="媒体地址">
+        <div style="width:100%">
+          <el-input v-model="adForm.mediaUrl" placeholder="例如 /uploads/ads/xxx.png 或 https://..." />
+          <div style="margin-top:8px">
+            <el-upload :show-file-list="false" :auto-upload="false" :on-change="handleAdUpload">
+              <el-button>上传媒体</el-button>
+            </el-upload>
+          </div>
+        </div>
+      </el-form-item>
+      <el-form-item label="资源ID">
+        <el-input v-model="adForm.targetId" placeholder="请输入资源ID" />
+      </el-form-item>
+      <el-form-item label="广告文案">
+        <el-input v-model="adForm.context" type="textarea" :rows="3" />
+      </el-form-item>
+      <el-form-item label="状态">
+        <el-switch v-model="adForm.status" :active-value="1" :inactive-value="0" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="adFormVisible=false">取消</el-button>
+      <el-button type="primary" @click="saveAd">保存</el-button>
+    </template>
+  </el-dialog>
+</div>
+
           <!-- 课程管理视图 -->
           <div v-if="currentView === 'materials'" class="materials-view">
             <h2>课程管理</h2>
@@ -1093,6 +1188,104 @@ const handlePageUnload = () => {
   const AEmail = localStorage.getItem('email')
   if (!AEmail) return
 }
+
+// —— 广告管理
+
+const adList = ref([])
+const adLoading = ref(false)
+const adPagination = ref({ currentPage: 1, pageSize: 10, total: 0 })
+
+const adFormVisible = ref(false)
+const adForm = ref({
+  id: '',
+  mediaUrl: '',
+  targetId: '',
+  context: '',
+  status: 1
+})
+
+const fetchAds = async () => {
+  try {
+    adLoading.value = true
+    const res = await axios.get(`/api/admin/ads/list`)
+    adList.value = res.data || []
+    adPagination.value.total = adList.value.length
+  } catch (e) {
+    ElMessage.error('获取广告列表失败：' + (e.response?.data || e.message))
+  } finally {
+    adLoading.value = false
+  }
+}
+
+const openAdDialog = (row = null) => {
+  if (row) {
+    adForm.value = {
+      id: row.id,
+      mediaUrl: row.mediaUrl,
+      targetId: row.targetId,
+      context: row.context,
+      status: row.status
+    }
+  } else {
+    adForm.value = { id: '', mediaUrl: '', targetId: '', context: '', status: 1 }
+  }
+  adFormVisible.value = true
+}
+
+const saveAd = async () => {
+  try {
+    await axios.post(`/api/admin/ads`, {
+      id: adForm.value.id || null,
+      mediaUrl: adForm.value.mediaUrl,
+      targetId: adForm.value.targetId,
+      context: adForm.value.context,
+      status: adForm.value.status
+    })
+    ElMessage.success('保存成功')
+    adFormVisible.value = false
+    fetchAds()
+  } catch (e) {
+    ElMessage.error('保存失败：' + (e.response?.data || e.message))
+  }
+}
+
+const toggleAdStatus = async (row) => {
+  try {
+    await axios.patch(`/api/admin/ads/${row.id}/status`)
+    ElMessage.success('状态已更新')
+    fetchAds()
+  } catch (e) {
+    ElMessage.error('更新状态失败：' + (e.response?.data || e.message))
+  }
+}
+
+const removeAd = async (row) => {
+  try {
+    await ElMessageBox.confirm('确认删除该广告吗？', '提示', { type: 'warning' })
+    await axios.delete(`/api/admin/ads/${row.id}`)
+    ElMessage.success('已删除')
+    fetchAds()
+  } catch (e) {
+    if (e !== 'cancel') {
+      ElMessage.error('删除失败：' + (e.response?.data || e.message))
+    }
+  }
+}
+
+const handleAdUpload = async (file) => {
+  const form = new FormData()
+  form.append('file', file.raw)
+  try {
+    const res = await axios.post(`/api/admin/upload-ad-media`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+    adForm.value.mediaUrl = res.data.url
+    ElMessage.success('上传成功')
+  } catch (e) {
+    ElMessage.error('上传失败：' + (e.response?.data || e.message))
+  }
+}
+
 
 </script>
 

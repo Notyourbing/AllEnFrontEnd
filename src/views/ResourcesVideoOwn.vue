@@ -18,8 +18,8 @@
                         <h4>{{ adData.title }}</h4>
                         <div class="meta-tags">
                             <el-tag type="success">{{ formatType(adData.skillType) }}</el-tag>
-                            <el-tag type="info">视频</el-tag>
-                            <el-tag type="warning">{{ adData.examType }}</el-tag>
+                            <el-tag type="info">{{ adData.examType }}</el-tag>
+                            <el-tag type="warning">{{ adData.materialType }}</el-tag>
                         </div>
                         <p class="ad-description">{{ adData.description }}</p>
                     </div>
@@ -65,8 +65,9 @@
                                controls
                                controlsList="nodownload"
                                :poster="resource.previewUrl || defaultCoverImage"
+                               @timeupdate="checkTime"
                                oncontextmenu="return false">
-                            <source src="/ResourcesVideo/demo.mp4" type="video/mp4" />
+                            <source :src="resource.url" type="video/mp4" />
                         </video>
                     </div>
                 </el-card>
@@ -83,6 +84,8 @@
 <script lang="ts">
     import { defineComponent, ref, onMounted } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
+    import api from '../utils/axios'
+    import axios from 'axios';
 
     export default defineComponent({
         name: 'ResourcesVideo',
@@ -99,22 +102,59 @@
             const countdown = ref(5);
             let timer: number | null = null;
 
-            // 广告数据
             const adData = ref({
-                id: "video-ad456",
-                title: "高级英语听力训练",
-                description: "专业听力技巧训练，提升英语听力水平",
-                skillType: "listening",
-                examType: "雅思",
-                price: 39.9,
-                previewUrl: "https://img-blog.csdnimg.cn/20201014180756754.png",
-                url: "/ResourcesVideo/advanced-listening.mp4"
+                id: "",
+                title: "",
+                description: "",
+                skillType: "",
+                examType: "",
+                materialType: "",
+                price: 0,
+                previewUrl: "",
+                url: ""
+            });
+
+            onMounted(async () => {
+                // 获取广告列表
+                const res = await api.get('/api/ads/available-ad');
+                const adDatas = res.data.ad;
+
+                console.log('全部广告：', adDatas);
+
+                if (adDatas && adDatas.length > 0) {
+                    const randomIndex = Math.floor(Math.random() * adDatas.length);
+                    const temp_id = adDatas[randomIndex].targetId
+                    const selectedAdRes = await api.get('/api/ads/available-material', { params: { id: temp_id } });
+                    const selectedAd = selectedAdRes.data.material?.[0]; 
+
+                    console.log('选中的广告：', selectedAd);
+
+                    if (selectedAd) {
+                        adData.value = {
+                            id: selectedAd.id,
+                            title: selectedAd.title,
+                            description: selectedAd.description,
+                            skillype: selectedAd.skillType,
+                            examType: selectedAd.examType,
+                            materialType: selectedAd.materialType,
+                            price: selectedAd.price,
+                            previewUrl: selectedAd.previewUrl,
+                            url: selectedAd.url
+                        };
+                    }
+
+                }
             });
 
             // 检查用户是否为VIP
-            const isVip = () => { 
-                return false; 
+            const isVip = async () => {
+                const stored = JSON.parse(localStorage.getItem('user') || '{}'); 
+                const res = await api.get('/api/paying/category', { params: { userId: stored.Id } });
+                // 判断 category 是否为 VIP
+                console.log('用户类型：', res.data.category);
+                return res.data.category === 'VIP';
             };
+
 
             const startCountdown = () => {
                 timer = window.setInterval(() => {
@@ -131,22 +171,48 @@
 
             // 跳转到广告资源页面
             const goToAdResource = () => {
-                router.push({
-                    path: '/learningresources/video',
-                    query: {
-                        resourceData: JSON.stringify({
-                            id: adData.value.id,
-                            title: adData.value.title,
-                            description: adData.value.description,
-                            skillType: adData.value.skillType,
-                            examType: adData.value.examType,
-                            previewUrl: adData.value.previewUrl,
-                            price: adData.value.price,
-                            url: adData.value.url
-                        })
-                    }
-                });
+                if (!adData.value) return;
+
+                // 判断广告资源类型
+                if (adData.value.materialType === '视频' || adData.value.materialType === 'video') {
+                    console.log('跳转到视频详情页面');
+                    router.push({
+                        name: 'ResourcesVideo',
+                        query: {
+                            resourceData: JSON.stringify({
+                                id: adData.value.id,
+                                title: adData.value.title,
+                                description: adData.value.description,
+                                type: adData.value.skillType,
+                                level: adData.value.examType,
+                                previewImage: adData.value.previewUrl,
+                                price: adData.value.price,
+                                url: adData.value.url
+                            })
+                        }
+                    });
+                } else if (adData.value.materialType === '文章' || adData.value.materialType === 'document') {
+                    console.log('跳转到文章详情页面');
+                    router.push({
+                        name: 'ResourcesDocument',
+                        query: {
+                            resourceData: JSON.stringify({
+                                id: adData.value.id,
+                                title: adData.value.title,
+                                description: adData.value.description,
+                                type: adData.value.skillType,
+                                level: adData.value.examType,
+                                previewImage: adData.value.previewUrl,
+                                price: adData.value.price,
+                                url: adData.value.url
+                            })
+                        }
+                    });
+                } else {
+                    console.warn('未知资源类型，无法跳转');
+                }
             };
+
 
             const showAdIfNeeded = () => {
                 if (!isVip()) {
@@ -167,13 +233,14 @@
 
             const formatType = (type: string) => {
                 const map: Record<string, string> = {
-                    listening: '听力',
-                    speaking: '口语',
-                    reading: '阅读',
-                    writing: '写作'
+                    听力: '听力',
+                    口语: '口语',
+                    阅读: '阅读',
+                    写作: '写作'
                 };
-                return map[type] || '其他';
+                return map[type?.trim()] || '其他';
             };
+
 
             const goBack = () => {
                 router.push('/learningresources');
@@ -312,6 +379,25 @@
     .ad-content {
         text-align: center;
         padding: 20px;
+    }
+
+    /* 广告预览区域 */
+    .ad-preview {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        overflow: hidden; /* 防止内容溢出 */
+        max-width: 100%;
+    }
+
+    /* 广告图片 */
+    .ad-image {
+        width: 100%; /* 图片宽度不超过父元素 */
+        height: auto; /* 高度自适应 */
+        max-height: 300px; /* 限制图片最大高度 */
+        object-fit: contain; /* 保持比例且不裁剪 */
+        border-radius: 4px;
+        margin-bottom: 15px;
     }
 
 

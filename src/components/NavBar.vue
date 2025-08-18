@@ -1,28 +1,40 @@
 <template>
     <div class="navbar-container">
-        <el-menu class="navbar"
+        <!-- 左侧 Home 图标 -->
+        <div class="navbar-left" @click="goHome">
+            <img src="/ALogo.png" alt="Home" class="home-icon" />
+        </div>
+
+        <el-menu class="navbar-center"
                  mode="horizontal"
                  background-color="#e6f7ff"
                  text-color="#333"
                  active-text-color="#ff66b3"
                  :default-active="activeIndex"
                  @select="onSelect">
-            <el-menu-item index="/home">Home</el-menu-item>
             <el-menu-item index="/word_learning">Word</el-menu-item>
             <el-menu-item index="/read_learning">Reading</el-menu-item>
-            <el-menu-item index="/oral_practice">Oral</el-menu-item>
+            <el-menu-item index="/oral_practice">AI oral</el-menu-item>
             <el-menu-item index="/listening_practice">Listening</el-menu-item>
-            <!-- 新增学习计划入口 -->
-            <el-menu-item index="/study-plans">Study Plans</el-menu-item>
+            <el-menu-item index="/adventure">Adventure</el-menu-item>
+            <el-menu-item index="/study-plans">Study plan</el-menu-item>
             <el-menu-item index="/learningresources">Resources</el-menu-item>
-            <el-menu-item index="/leaderboard">Leaderboard</el-menu-item>
-            <el-menu-item index="/user_center">UserCenter</el-menu-item>
+            <el-menu-item index="/leaderboard">Ranking</el-menu-item>
+            <el-menu-item index="/user_center">Account</el-menu-item>
         </el-menu>
 
-        <!-- 退出按钮：固定在导航栏右侧 -->
-        <el-button class="logout-btn" type="danger" size="small" plain @click="logout">
-            退出登录
-        </el-button>
+        <!-- 右侧退出按钮 -->
+        <div class="navbar-right">
+            <el-button
+                class="logout-btn"
+                type="danger"
+                size="small"
+                round
+                @click="logout"
+            >
+                Log out
+            </el-button>
+        </div>
     </div>
 </template>
 
@@ -56,7 +68,13 @@
                     activeIndex.value = index;
                 }
             };
+            
+            const goHome = () => {
+                router.push("/home");
+                activeIndex.value = "/home";
+            };
 
+            
             const logout = async () => {
                 try {
                     const user = JSON.parse(localStorage.getItem('user') || '{}');
@@ -125,28 +143,69 @@
             return {
                 onSelect,
                 activeIndex,
-                logout
+                logout,
+                goHome
             };
         }
     });
 </script>
 
 <style scoped>
-    .navbar-container {
-        position: relative;
-    }
+.navbar-container {
+  display: flex;
+  align-items: center;
+  background-color: #e6f7ff;
+  padding: 0 20px;
+  border: 0;
+  font-weight: 600;
+}
 
-    .navbar {
-        width: 100%;
-    }
+.navbar-left {
+  display: flex;
+  align-items: center;
+}
 
-    .logout-btn {
-        position: absolute;
-        right: 80px;
-        top: 10px;
-        z-index: 10;
-        font-size: 16px;
-        height: 36px;
-        padding: 0 20px;
-    }
+.navbar-center {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  --el-menu-item-font-size: 16px;
+}
+
+.navbar-right {
+  display: flex;
+  align-items: center;
+}
+    
+.home-icon {
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+}
+
+.logout-btn {
+  position: absolute;
+  right: 80px;
+  top: 10px;
+  z-index: 10;
+  font-size: 16px;
+  height: 36px;
+  padding: 0 20px;
+  border-radius: 10px; /* 圆角 */
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); /* 阴影 */
+  transition: all 0.3s ease; /* 平滑过渡 */
+}
+
+/* 悬停时阴影更明显 */
+.logout-btn:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transform: translateY(-1px); /* 微微上移 */
+}
+
+/* Vue 3 scoped 深度选择器写法 */
+:deep(.el-menu--horizontal) {
+  border-bottom: none !important;
+}
+
+
 </style>

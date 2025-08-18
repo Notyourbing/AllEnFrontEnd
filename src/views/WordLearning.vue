@@ -138,6 +138,8 @@ import { Reading } from '@element-plus/icons-vue';
 import WordList from './WordList.vue';
 import LearningMode from './LearningMode.vue';
 import { Word, Option, ApiWordResponse } from './types';
+import { useRouter, useRoute } from 'vue-router';
+import { completeLevel as completeAdventureLevel } from '../utils/localProgress';
 
 export default defineComponent({
   name: 'WordLearning',
@@ -147,8 +149,15 @@ export default defineComponent({
     LearningMode
   },
   setup() {
+    const router = useRouter();
+    const route = useRoute();
+    
+    // 获取闯关参数
+    const levelId = ref(route.query.levelId ? parseInt(route.query.levelId as string) : null);
+    const isAdventureMode = ref(!!levelId.value);
+    
     // 状态管理
-    const activeTab = ref<'new' | 'review' | 'bookmark'>('review');
+    const activeTab = ref<'new' | 'review' | 'bookmark'>('new');
     const isLearning = ref(false);
     const showResult = ref(false);
     const isAnswerCorrect = ref(false);
@@ -182,7 +191,7 @@ export default defineComponent({
     const updateWordLearnStatus = async (wordId: number, learned: boolean) => {
       try {
         const response = await fetch(
-          `https://localhost:7071/api/Word/user/learn/${userId.value}/${wordId}`, 
+          `/api/Word/user/learn/${userId.value}/${wordId}`, 
           {
             method: 'PUT',
             headers: {
@@ -204,7 +213,7 @@ export default defineComponent({
     const updateWordBookmarkStatus = async (wordId: number, bookmarked: boolean) => {
       try {
         const response = await fetch(
-          `https://localhost:7071/api/Word/user/bookmark/${userId.value}/${wordId}`, 
+          `/api/Word/user/bookmark/${userId.value}/${wordId}`, 
           {
             method: 'PUT',
             headers: {
@@ -243,7 +252,7 @@ export default defineComponent({
         });
         
         const response = await fetch(
-          `https://localhost:7071/api/Word/user/${userId.value}?${queryParams.toString()}`
+          `/api/Word/user/${userId.value}?${queryParams.toString()}`
         );
         
         if (!response.ok) throw new Error('Network response was not ok');
@@ -285,7 +294,7 @@ export default defineComponent({
     // 从后端获取单词数据
     const fetchWord = async (id: number): Promise<Word> => {
       try {
-        const response = await fetch(`https://localhost:7071/api/Word/by-id/${id}`);
+        const response = await fetch(`/api/Word/by-id/${id}`);
         if (!response.ok) throw new Error('Network response was not ok');
         
         const data: ApiWordResponse = await response.json();
@@ -319,7 +328,7 @@ export default defineComponent({
 
     // const fetchWord = async (id: number): Promise<Word> => {
     //   try {
-    //     const response = await fetch(`https://localhost:7071/api/Word/by-id/${id}`);
+    //     const response = await fetch(`/api/Word/by-id/${id}`);
     //     if (!response.ok) throw new Error('Network response was not ok');
         
     //     const data: ApiWordResponse = await response.json();
@@ -710,7 +719,7 @@ export default defineComponent({
       try {
         // 1. 获取用户所有学习计划
         const response = await fetch(
-          `https://localhost:7071/api/UserStudyPlan/DetailsByUser/${userId.value}`
+          `/api/UserStudyPlan/DetailsByUser/${userId.value}`
         );
         
         if (!response.ok) throw new Error('获取学习计划失败');
@@ -742,7 +751,7 @@ export default defineComponent({
           // ElMessage.success(updatedPlan.planId);
 
           const updateResponse = await fetch(
-            `https://localhost:7071/api/UserStudyPlan/${userId.value}/${plan.planId}`,
+            `/api/UserStudyPlan/${userId.value}/${plan.planId}`,
             {
               method: 'PUT',
               headers: {
@@ -803,7 +812,7 @@ export default defineComponent({
       }
     };
     
-    const nextWord = () => {
+    const nextWord = async () => {
       if (currentWordIndex.value < wordsToLearn.value.length - 1) {
         currentWordIndex.value++;
         selectAppropriateMode();
@@ -815,7 +824,44 @@ export default defineComponent({
         currentWordIndex.value = 0;
         userSpelling.value = '';
         showResult.value = false;
-        ElMessage.success('恭喜完成本次学习!');
+        
+        let completionMessage = '恭喜完成本次学习!';
+        
+        console.log('=== 学习完成，检查闯关模式 ===')
+        console.log('isAdventureMode:', isAdventureMode.value);
+        console.log('levelId:', levelId.value);
+        console.log('levelId 类型:', typeof levelId.value);
+        
+        // 如果是闯关模式，完成对应关卡
+        if (isAdventureMode.value && levelId.value) {
+          console.log(`准备完成关卡 ${levelId.value}...`)
+          try {
+            // 注意：completeAdventureLevel 现在是异步函数
+            const success = await completeAdventureLevel(levelId.value);
+            console.log(`关卡 ${levelId.value} 完成结果:`, success);
+            
+            if (success) {
+              completionMessage = `恭喜完成关卡 ${levelId.value}！`;
+              console.log('关卡完成成功，准备跳转...')
+              // 延迟跳转回闯关页面（数据已在completeLevel中自动刷新）
+              setTimeout(() => {
+                console.log('跳转回闯关页面')
+                router.push('/adventure');
+              }, 2000);
+            } else {
+              console.warn(`关卡 ${levelId.value} 完成失败或已经完成过`)
+              // 即使失败也跳转回去，可能是重复完成
+              setTimeout(() => {
+                router.push('/adventure');
+              }, 2000);
+            }
+          } catch (error) {
+            console.error('调用 completeAdventureLevel 时发生错误:', error)
+            ElMessage.error('完成关卡时发生错误，但学习已完成')
+          }
+        }
+        
+        ElMessage.success(completionMessage);
         
         // 更新连续学习天数
         const lastLearnDate = localStorage.getItem('lastLearnDate');

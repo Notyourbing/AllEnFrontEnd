@@ -12,6 +12,9 @@
         <footer>
             <p>&copy; 2025 AllEn Team</p>
         </footer>
+
+        <!-- 广告组件（不在登录页面显示） -->
+        <Advertisement v-if="!isAuthPage" />
     </div>
 </template>
 
@@ -19,11 +22,13 @@
     import { defineComponent, computed } from 'vue'
     import { useRoute } from 'vue-router'
     import NavBar from './components/NavBar.vue'
+    import Advertisement from './components/Advertisement.vue'
 
     export default defineComponent({
         name: 'App',
         components: {
-            NavBar
+            NavBar,
+            Advertisement
         },
         setup() {
             const route = useRoute()
