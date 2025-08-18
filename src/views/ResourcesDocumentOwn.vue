@@ -140,9 +140,12 @@
                             examType: selectedAd.examType,
                             materialType: selectedAd.materialType,
                             price: selectedAd.price,
-                            previewUrl: selectedAd.previewUrl,
+                            previewUrl: selectedAd.previewUrl && selectedAd.previewUrl.startsWith("http")
+                                ? selectedAd.previewUrl
+                                : defaultCoverImage,   
                             url: selectedAd.url
                         };
+
                     }
 
                 }
@@ -214,8 +217,10 @@
                 }
             };
 
-            const showAdIfNeeded = () => {
-                if (!isVip()) {
+            const showAdIfNeeded = async () => {
+                const vip = await isVip();  
+                console.log("isVip 返回：", vip);
+                if (!vip) {
                     showAdDialog.value = true;
                     startCountdown();
                 }
