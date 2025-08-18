@@ -1,9 +1,14 @@
 <template>
   <div class="adventure-page">
+    <!-- 返回主页按钮 -->
+    <button @click="goHome" class="back-to-home">
+      ← 返回主页
+    </button>
+    
     <!-- 加载状态 -->
     <div v-if="loading" class="loading-container">
       <div class="loading-spinner"></div>
-      <p>加载关卡信息中...</p>
+      <p style="font-size: 1.2em; margin-top: 20px;">加载关卡信息中...</p>
     </div>
     
     <!-- 主要内容 -->
@@ -11,7 +16,7 @@
       <div class="page-header">
         <h1>🗺️ 英语闯关之旅</h1>
         <div class="progress-info">
-          <span>当前进度: {{ completedLevels }}/{{ totalLevels }}</span>
+          <span style="font-size: 1.1em;">当前进度: {{ completedLevels }}/{{ totalLevels }}</span>
           <div class="progress-bar">
             <div 
               class="progress-fill" 
@@ -134,6 +139,11 @@ import {
 import { setRefreshCallback } from '../utils/localProgress'
 
 const router = useRouter()
+
+// 返回主页方法
+const goHome = () => {
+  router.push('/user_center')
+}
 
 // 响应式数据
 const adventures = ref([])
@@ -606,10 +616,17 @@ onMounted(async () => {
 
 <style scoped>
 .adventure-page {
+  width: 100vw;
   min-height: 100vh;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 20px;
-  position: relative;
+  padding: 30px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 
 .loading-container {
@@ -617,18 +634,18 @@ onMounted(async () => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 60vh;
+  height: 80vh;
   color: white;
 }
 
 .loading-spinner {
-  width: 50px;
-  height: 50px;
-  border: 5px solid rgba(255, 255, 255, 0.3);
-  border-top: 5px solid white;
+  width: 80px;
+  height: 80px;
+  border: 6px solid rgba(255, 255, 255, 0.3);
+  border-top: 6px solid white;
   border-radius: 50%;
   animation: spin 1s linear infinite;
-  margin-bottom: 20px;
+  margin-bottom: 30px;
 }
 
 @keyframes spin {
@@ -639,45 +656,57 @@ onMounted(async () => {
 .page-header {
   text-align: center;
   color: white;
-  margin-bottom: 30px;
+  margin-bottom: 40px;
+  padding: 20px 0;
 }
 
 .page-header h1 {
-  font-size: 2.5em;
-  margin-bottom: 20px;
-  text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+  font-size: 3.5em;
+  margin-bottom: 25px;
+  text-shadow: 3px 3px 6px rgba(0,0,0,0.4);
+  font-weight: 700;
+  letter-spacing: 2px;
 }
 
 .progress-info {
-  max-width: 400px;
+  max-width: 500px;
   margin: 0 auto;
+  font-size: 1.2em;
 }
 
 .progress-bar {
   width: 100%;
-  height: 20px;
+  height: 25px;
   background: rgba(255,255,255,0.3);
-  border-radius: 10px;
+  border-radius: 15px;
   overflow: hidden;
-  margin-top: 10px;
+  margin-top: 15px;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
 }
 
 .progress-fill {
   height: 100%;
   background: linear-gradient(90deg, #4CAF50, #8BC34A);
   transition: width 0.5s ease;
+  box-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
 }
 
 .adventure-container {
-  max-width: 800px;
+  max-width: 1000px;
   margin: 0 auto;
   position: relative;
+  padding: 20px;
 }
 
 .path-container {
   position: relative;
   width: 100%;
-  height: 1200px;
+  height: 1400px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 20px;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
 .path-svg {
@@ -690,71 +719,87 @@ onMounted(async () => {
 }
 
 .level-stone {
-  width: 120px;
-  height: 80px;
+  width: 150px;
+  height: 100px;
   background: linear-gradient(145deg, #f0f0f0, #d0d0d0);
   border-radius: 50%;
   cursor: pointer;
   transition: all 0.3s ease;
   box-shadow: 
-    0 8px 16px rgba(0,0,0,0.2),
-    inset 0 2px 4px rgba(255,255,255,0.3);
+    0 12px 24px rgba(0,0,0,0.25),
+    inset 0 3px 6px rgba(255,255,255,0.3);
   z-index: 2;
-  border: 3px solid #999;
+  border: 4px solid #999;
+  backdrop-filter: blur(5px);
 }
 
 .level-stone:hover {
-  transform: translate(-50%, -50%) scale(1.1);
+  transform: translate(-50%, -50%) scale(1.15);
   box-shadow: 
-    0 12px 24px rgba(0,0,0,0.3),
-    inset 0 2px 4px rgba(255,255,255,0.4);
+    0 16px 32px rgba(0,0,0,0.35),
+    inset 0 3px 6px rgba(255,255,255,0.4);
 }
 
 .level-stone.unlocked {
   background: linear-gradient(145deg, #e8f5e8, #c8e6c9);
   border-color: #4CAF50;
   animation: glow 2s ease-in-out infinite alternate;
+  box-shadow: 
+    0 12px 24px rgba(76, 175, 80, 0.3),
+    inset 0 3px 6px rgba(255,255,255,0.4);
 }
 
 .level-stone.completed {
   background: linear-gradient(145deg, #fff3e0, #ffcc02);
   border-color: #FF9800;
+  box-shadow: 
+    0 12px 24px rgba(255, 152, 0, 0.3),
+    inset 0 3px 6px rgba(255,255,255,0.4);
 }
 
 .level-stone.current {
   background: linear-gradient(145deg, #e3f2fd, #2196f3);
   border-color: #2196F3;
   animation: pulse 1.5s ease-in-out infinite;
+  box-shadow: 
+    0 12px 24px rgba(33, 150, 243, 0.4),
+    inset 0 3px 6px rgba(255,255,255,0.4);
 }
 
 .level-stone.easy {
-  border-left: 4px solid #4CAF50;
+  border-left: 6px solid #4CAF50;
 }
 
 .level-stone.medium {
-  border-left: 4px solid #FF9800;
+  border-left: 6px solid #FF9800;
 }
 
 .level-stone.hard {
-  border-left: 4px solid #f44336;
+  border-left: 6px solid #f44336;
 }
 
 .level-stone.expert {
-  border-left: 4px solid #9C27B0;
+  border-left: 6px solid #9C27B0;
 }
 
 @keyframes glow {
-  from { box-shadow: 0 8px 16px rgba(76, 175, 80, 0.3); }
-  to { box-shadow: 0 8px 16px rgba(76, 175, 80, 0.6); }
+  from { 
+    box-shadow: 0 12px 24px rgba(76, 175, 80, 0.3),
+                inset 0 3px 6px rgba(255,255,255,0.4);
+  }
+  to { 
+    box-shadow: 0 12px 24px rgba(76, 175, 80, 0.6),
+                inset 0 3px 6px rgba(255,255,255,0.5);
+  }
 }
 
 @keyframes pulse {
   0%, 100% { transform: translate(-50%, -50%) scale(1); }
-  50% { transform: translate(-50%, -50%) scale(1.05); }
+  50% { transform: translate(-50%, -50%) scale(1.08); }
 }
 
 .stone-content {
-  padding: 8px;
+  padding: 12px;
   text-align: center;
   height: 100%;
   display: flex;
@@ -764,36 +809,51 @@ onMounted(async () => {
 }
 
 .level-icon {
-  font-size: 24px;
-  margin-bottom: 4px;
+  font-size: 32px;
+  margin-bottom: 6px;
+  filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));
+  position: relative;
+  z-index: 10;
 }
 
 .level-number {
-  font-size: 16px;
-  font-weight: bold;
-  color: #ffffff !important; /* 使用白色提高对比度 */
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8), 
-               -1px -1px 2px rgba(0, 0, 0, 0.5),
-               1px -1px 2px rgba(0, 0, 0, 0.5),
-               -1px 1px 2px rgba(0, 0, 0, 0.5); /* 多重阴影提高可读性 */
-  margin-bottom: 2px;
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffffff !important;
+  text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.8), 
+               -2px -2px 4px rgba(0, 0, 0, 0.6),
+               2px -2px 4px rgba(0, 0, 0, 0.6),
+               -2px 2px 4px rgba(0, 0, 0, 0.6),
+               0 0 8px rgba(0, 0, 0, 0.9);
+  margin-bottom: 4px;
+  letter-spacing: 1px;
+  position: relative;
+  z-index: 10;
 }
 
 .level-title {
-  font-size: 10px;
-  font-weight: 600;
-  color: #ffffff !important; /* 使用白色提高对比度 */
-  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8),
-               -1px -1px 2px rgba(0, 0, 0, 0.6); /* 强化文字阴影 */
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff !important;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.9),
+               -1px -1px 3px rgba(0, 0, 0, 0.7),
+               0 0 6px rgba(0, 0, 0, 0.8);
   line-height: 1.2;
-  margin-bottom: 2px;
+  margin-bottom: 3px;
+  letter-spacing: 0.5px;
+  position: relative;
+  z-index: 10;
 }
 
 .level-description {
-  font-size: 8px;
-  color: #ffffff !important; /* 使用白色提高对比度 */
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8); /* 添加文字阴影 */
-  line-height: 1.1;
+  font-size: 11px;
+  color: #ffffff !important;
+  text-shadow: 2px 2px 3px rgba(0, 0, 0, 0.9),
+               -1px -1px 2px rgba(0, 0, 0, 0.7);
+  line-height: 1.2;
+  font-weight: 500;
+  position: relative;
+  z-index: 10;
 }
 
 .locked-overlay, .completed-overlay {
@@ -806,34 +866,39 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: rgba(0,0,0,0.7);
+  background: rgba(0,0,0,0.8);
+  backdrop-filter: blur(3px);
+  z-index: 5;
 }
 
 .lock-icon, .check-icon {
-  font-size: 24px;
+  font-size: 32px;
+  filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));
 }
 
 .treasure-chest {
   position: absolute;
-  top: -15px;
-  right: -15px;
-  width: 30px;
-  height: 30px;
+  top: -20px;
+  right: -20px;
+  width: 40px;
+  height: 40px;
   background: linear-gradient(145deg, #ffd700, #ffed4a);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 20px;
-  border: 2px solid #ff6b6b;
+  font-size: 24px;
+  border: 3px solid #ff6b6b;
   transition: all 0.3s ease;
   z-index: 3;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.3);
 }
 
 .treasure-chest:hover {
-  transform: scale(1.1);
+  transform: scale(1.15);
   animation: bounce 0.5s ease-in-out;
+  box-shadow: 0 6px 12px rgba(0,0,0,0.4);
 }
 
 .treasure-chest.opened {
@@ -842,8 +907,8 @@ onMounted(async () => {
 }
 
 @keyframes bounce {
-  0%, 100% { transform: scale(1.1) translateY(0); }
-  50% { transform: scale(1.1) translateY(-5px); }
+  0%, 100% { transform: scale(1.15) translateY(0); }
+  50% { transform: scale(1.15) translateY(-8px); }
 }
 
 .chest-modal-overlay {
@@ -857,26 +922,30 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   z-index: 1000;
+  backdrop-filter: blur(5px);
 }
 
 .chest-modal {
-  background: white;
-  padding: 30px;
-  border-radius: 20px;
-  max-width: 400px;
+  background: linear-gradient(135deg, #ffffff, #f8f9fa);
+  padding: 40px;
+  border-radius: 25px;
+  max-width: 500px;
   width: 90%;
   text-align: center;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+  box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+  border: 2px solid rgba(255,255,255,0.3);
 }
 
 .chest-modal h3 {
   color: #333;
-  margin-bottom: 20px;
-  font-size: 24px;
+  margin-bottom: 25px;
+  font-size: 28px;
+  font-weight: 700;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
 }
 
 .rewards-list {
-  margin-bottom: 25px;
+  margin-bottom: 30px;
 }
 
 .reward-item {
@@ -892,62 +961,133 @@ onMounted(async () => {
   background: linear-gradient(135deg, #4CAF50, #45a049);
   color: white;
   border: none;
-  padding: 12px 30px;
-  border-radius: 25px;
+  padding: 15px 35px;
+  border-radius: 30px;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 8px rgba(76, 175, 80, 0.3);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.claim-button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 16px rgba(76, 175, 80, 0.4);
+  background: linear-gradient(135deg, #45a049, #4CAF50);
+}
+
+/* 添加全屏返回按钮样式 */
+.back-to-home {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  padding: 12px 20px;
+  border-radius: 50px;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
+  z-index: 1000;
 }
 
-.claim-button:hover {
+.back-to-home:hover {
+  background: rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.5);
   transform: translateY(-2px);
-  box-shadow: 0 6px 12px rgba(76, 175, 80, 0.3);
 }
 
 /* 响应式设计 */
 @media (max-width: 768px) {
+  .adventure-page {
+    padding: 20px;
+  }
+  
+  .page-header h1 {
+    font-size: 2.5em;
+  }
+  
   .adventure-container {
-    max-width: 400px;
+    max-width: 100%;
+    padding: 10px;
   }
   
   .path-container {
-    height: 800px;
+    height: 1000px;
   }
   
   .level-stone {
-    width: 80px;
-    height: 60px;
+    width: 120px;
+    height: 80px;
   }
   
   .level-icon {
-    font-size: 18px;
+    font-size: 24px;
   }
   
   .level-number {
-    font-size: 12px;
-    color: #ffffff !important; /* 移动端也使用白色 */
-    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8); /* 确保移动端的可读性 */
+    font-size: 18px;
+    color: #ffffff !important;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
   }
   
   .level-title {
-    font-size: 8px;
-    color: #ffffff !important; /* 移动端也使用白色 */
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8); /* 确保移动端的可读性 */
+    font-size: 11px;
+    color: #ffffff !important;
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8);
   }
   
   .level-description {
-    font-size: 6px;
-    color: #ffffff !important; /* 移动端也使用白色 */
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8); /* 确保移动端的可读性 */
+    font-size: 9px;
+    color: #ffffff !important;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
   }
   
   .treasure-chest {
-    width: 24px;
-    height: 24px;
+    width: 35px;
+    height: 35px;
+    font-size: 20px;
+    top: -18px;
+    right: -18px;
+  }
+  
+  .chest-modal {
+    padding: 30px;
+    max-width: 90%;
+  }
+  
+  .chest-modal h3 {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-header h1 {
+    font-size: 2em;
+  }
+  
+  .level-stone {
+    width: 100px;
+    height: 70px;
+  }
+  
+  .level-number {
     font-size: 16px;
-    top: -12px;
-    right: -12px;
+  }
+  
+  .level-title {
+    font-size: 10px;
+  }
+  
+  .treasure-chest {
+    width: 30px;
+    height: 30px;
+    font-size: 18px;
   }
 }
 </style>
