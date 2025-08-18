@@ -1,5 +1,17 @@
 <template>
   <div class="home">
+    <!-- 用户信息横幅 -->
+    <div class="user-banner" v-if="user">
+      <el-avatar :src="user.avatarUrl" size="large" />
+      <div class="user-info">
+        <div class="user-name">{{ user.userName }}</div>
+        <div class="user-stats">
+          <span>Lv.{{ user.level }}</span>
+          <span>{{ user.coins }} 金币</span>
+        </div>
+      </div>
+    </div>
+
     <!-- 主视觉（Hero） -->
     <section class="hero">
       <div class="hero__bg">
@@ -15,12 +27,15 @@
         <h1 class="hero__title">
           AllEn, <span>ALL ENGLISH</span>
         </h1>
-
       </div>
     </section>
 
     <!-- 每日一句 -->
     <section class="daily-quote">
+      <!-- 用户欢迎信息 -->
+      <div class="user-welcome" v-if="user">
+        欢迎回来，{{ user.userName }}！今日学习目标已完成 <el-progress :percentage="65" :show-text="false" />
+      </div>
       <el-card class="quote-card" shadow="hover">
         <div class="quote-text">"{{ dailyQuote.en }}"</div>
         <div class="quote-translation">{{ dailyQuote.cn }}</div>
@@ -31,8 +46,8 @@
     <section class="quick">
       <h2 class="section-title">快速开始</h2>
       <el-row :gutter="16">
-        <el-col v-for="item in quickEntries" :key="item.key" :xs="12" :sm="12" :md="6" :lg="6">
-          <el-card class="quick-card" shadow="hover" @click="goModule(item.key)">
+        <el-col v-for="item in quickEntries" :key="item.path" :xs="12" :sm="12" :md="6" :lg="6">
+          <el-card class="quick-card" shadow="hover" @click="goModule(item.path)">
             <div class="quick-card__icon" v-html="item.icon"></div>
             <div class="quick-card__title">{{ item.title }}</div>
             <div class="quick-card__desc">{{ item.desc }}</div>
@@ -66,7 +81,7 @@
     <section class="popular">
       <h2 class="section-title">热门课程</h2>
       <el-row :gutter="16">
-        <el-col v-for="c in popularCourses" :key="c.id" :xs="24" :sm="12" :md="8" :lg="6">
+        <el-col v-for="c in popularCourses" :key="c.id" :xs="24" :sm="24" :md="24" :lg="24">
           <el-card class="course-card" shadow="hover">
             <div class="course-card__cover">
               <img :src="c.cover" alt="course" />
@@ -89,7 +104,7 @@
       </el-row>
     </section>
 
-    <!-- API 示例/后端连通区（保留你的逻辑） -->
+    <!-- API 示例/后端连通区 -->
     <section class="backend">
       <el-card shadow="never" class="backend-card">
         <div class="backend-row">
@@ -103,97 +118,154 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, onMounted } from 'vue'
+import { defineComponent, ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import axios from 'axios' 
+
+// 定义后端返回数据的类型
+interface BackendMaterial {
+  id: string     
+  title: string   
+  skillType: string
+  examType: string
+  price: number
+  previewUrl: string
+}
+
+interface BackendResponse {
+  hot: BackendMaterial[];    
+  forYou: BackendMaterial[]; 
+}
 
 export default defineComponent({
   name: 'Home',
   setup() {
     const backendMsg = ref<string>('')
-   const router = useRouter()
-    const goModule = (module: string) => {
-      router.push({name: module})
-      console.log(`跳转到 ${module} 模块`)
+    const router = useRouter()
+    const isLoading = ref(false)
+    const API_BASE = 'https://localhost:7071'
+    
+    // 从本地存储获取用户信息
+    const user = computed(() => {
+      const userData = localStorage.getItem('user')
+      return userData ? JSON.parse(userData) : null
+    })
 
-      switch(module) {
-        case 'vocabulary':
-          router.push('/word_learning')
-          break
-        case 'grammar':
-          router.push('/read_learning')
-          break
-        case 'listening':
-          router.push('/listening_practice')
-          break
-        case 'adventure':
-          router.push('/adventure')
-          break
-        default:
-          console.log('未知模块')
-      }
+    // 获取认证token
+    const getAuthToken = () => {
+      return localStorage.getItem('token') || '';
     }
 
+    // 路由跳转方法
+    const goModule = (path: string) => {
+      router.push(path)
+    }
+
+    // 调用后端示例方法 - 使用axios重写
     const callBackend = async () => {
       try {
-        const response = await fetch('/api/english/hello');
-        const result = await response.json()
-        backendMsg.value = result.message
+        const token = getAuthToken();
+        const response = await axios.get('/api/english/hello', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        
+        backendMsg.value = response.data.message;
       } catch (error) {
         console.error('调用后端出错：', error)
         backendMsg.value = '调用后端出错'
       }
     }
 
+    // 每日一句（保持不变）
     const dailyQuote = ref({
       en: "The best way to predict the future is to create it.",
       cn: "预测未来的最好方式就是创造它。"
     })
 
-    // 如果需要每日切换，可以从后端 API 获取
-    // onMounted(async () => {
-    //   const res = await fetch('/api/daily-quote')
-    //   dailyQuote.value = await res.json()
-    // })
-
-
-
-
+    // 快速入口（保持不变）
     const quickEntries = ref([
-      { key: 'WordLearning',       title: '词汇挑战',   desc: '生词学习+错题本', icon: icons.word },
-      { key: 'ReadLearning',       title: '阅读理解',   desc: '各种主题和难度挑战', icon: icons.grammar },
-      { key: 'ListeningPractice',  title: '听力训练',   desc: 'CET 真题练习',      icon: icons.listening },
-      { key: 'OralPractice',       title: 'AI 口语实战', desc: 'AI 对话实时反馈',    icon: icons.speaking }
-    ])
-
-
-    const recommends = ref([
-      {
-        id: 'rec1',
-        title: '零基础也能开口说',
-        subtitle: '14 天口语启程 · 每天 15 分钟',
-        tags: ['口语', '打卡', '初级'],
-        to: 'pathway/speaking',
-        cover: 'https://picsum.photos/seed/allen1/540/300'
+      { 
+        path: '/word_learning', 
+        title: '词汇挑战', 
+        desc: '生词学习+错题本', 
+        icon: icons.word 
       },
-      {
-        id: 'rec2',
-        title: '雅思 6.5 直通车',
-        subtitle: '词汇+听说读写全链路提分',
-        tags: ['IELTS', '进阶'],
-        to: 'pathway/ielts',
-        cover: 'https://picsum.photos/seed/allen2/540/300'
+      { 
+        path: '/read_learning', 
+        title: '阅读理解', 
+        desc: '各种主题和难度挑战', 
+        icon: icons.grammar 
       },
-      {
-        id: 'rec3',
-        title: '商务英语速成',
-        subtitle: '邮件沟通 + 会议表达 + 演示汇报',
-        tags: ['Business', '口语'],
-        to: 'pathway/business',
-        cover: 'https://picsum.photos/seed/allen3/540/300'
+      { 
+        path: '/listening_practice', 
+        title: '听力训练', 
+        desc: 'CET 真题练习', 
+        icon: icons.listening 
+      },
+      { 
+        path: '/adventure', 
+        title: 'AI 口语实战', 
+        desc: 'AI 对话实时反馈', 
+        icon: icons.speaking 
       }
     ])
 
-    const popularCourses = ref([
+    // 动态数据：从后端获取
+    const recommends = ref<any[]>([])
+    const popularCourses = ref<any[]>([])
+
+    // 获取首页卡片数据
+    const fetchHomeCards = async () => {
+  isLoading.value = true;
+  try {
+    const userId = user.value?.Id;
+    if (!userId) {
+      throw new Error('用户ID不存在');
+    }
+
+    const token = getAuthToken();
+    const response = await axios.get(
+      `${API_BASE}/api/home/home/cards/${userId}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    
+    console.log("API响应数据:", response.data); // 调试用
+    
+    const backendData: BackendResponse = response.data;
+
+    
+    popularCourses.value = (backendData?.hot || []).map(item => ({
+      id: item.id, 
+      title: item.title, 
+      desc: `${item.skillType}精品课程`,
+      hours: Math.floor(Math.random() * 10) + 1,
+      rate: 4.5 + Math.random() * 0.5,
+      cover: item.previewUrl || `https://picsum.photos/seed/${item.id}/600/360`
+    }));
+
+    
+    recommends.value = (backendData?.forYou || []).map(item => ({
+      id: item.id, 
+      title: item.title, 
+      subtitle: `${item.examType}精选课程`,
+      tags: [item.skillType],
+      to: `pathway/${item.id}`,
+      cover: item.previewUrl || `https://picsum.photos/seed/${item.id}/540/300`
+    }));
+
+  } catch (error) {
+    console.error('获取首页卡片数据失败:', error);
+    popularCourses.value = fallbackPopularCourses;
+    recommends.value = fallbackRecommends;
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+    // 默认数据（当后端请求失败时使用）
+    const fallbackPopularCourses = [
       {
         id: 'c101',
         title: '日常口语 100 句',
@@ -222,14 +294,45 @@ export default defineComponent({
         hours: 5, rate: 4.4,
         cover: 'https://picsum.photos/seed/allen7/600/360'
       }
-    ])
+    ]
+
+    const fallbackRecommends = [
+      {
+        id: 'rec1',
+        title: '零基础也能开口说',
+        subtitle: '14 天口语启程 · 每天 15 分钟',
+        tags: ['口语', '打卡', '初级'],
+        to: 'pathway/speaking',
+        cover: 'https://picsum.photos/seed/allen1/540/300'
+      },
+      {
+        id: 'rec2',
+        title: '雅思 6.5 直通车',
+        subtitle: '词汇+听说读写全链路提分',
+        tags: ['IELTS', '进阶'],
+        to: 'pathway/ielts',
+        cover: 'https://picsum.photos/seed/allen2/540/300'
+      },
+      {
+        id: 'rec3',
+        title: '商务英语速成',
+        subtitle: '邮件沟通 + 会议表达 + 演示汇报',
+        tags: ['Business', '口语'],
+        to: 'pathway/business',
+        cover: 'https://picsum.photos/seed/allen3/540/300'
+      }
+    ]
 
     onMounted(() => {
-      // 进入动画：给元素添加 ready 类名触发过渡
+      // 进入动画
       requestAnimationFrame(() => document.documentElement.classList.add('allen-ready'))
+      
+      // 获取首页卡片数据
+      fetchHomeCards()
     })
 
     return {
+      user,
       goModule,
       callBackend,
       backendMsg,
@@ -241,7 +344,7 @@ export default defineComponent({
   }
 })
 
-// 简单的内联 SVG 图标（可换成你自己的资源）
+// SVG 图标（保持不变）
 const icons = {
   word: `<svg width="40" height="40" viewBox="0 0 24 24" fill="none">
     <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/>
@@ -279,6 +382,55 @@ const icons = {
 
 .home { background: var(--allen-bg); }
 
+/* 用户信息横幅 */
+.user-banner {
+  display: flex;
+  align-items: center;
+  padding: 16px 24px;
+  background: linear-gradient(135deg, var(--allen-pink) 0%, var(--allen-blue) 100%);
+  color: white;
+  border-radius: 16px;
+  margin-bottom: 20px;
+  box-shadow: 0 8px 24px rgba(78, 127, 255, 0.25);
+}
+
+.user-info {
+  margin-left: 16px;
+}
+
+.user-name {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.user-stats {
+  display: flex;
+  gap: 16px;
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.user-stats span {
+  background: rgba(255, 255, 255, 0.2);
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+
+/* 用户欢迎信息 */
+.user-welcome {
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--text-1);
+  backdrop-filter: blur(4px);
+}
+
+.user-welcome .el-progress {
+  margin-top: 8px;
+}
+
 /* Section 标题 */
 .section-title{
   font-size: 24px;
@@ -293,7 +445,7 @@ const icons = {
   position: relative;
   overflow: hidden;
   border-radius: 24px;
-  margin: 16px auto 24px;
+  margin: 0 auto 24px;
   padding: clamp(18px, 6vw, 28px) clamp(10px, 3vw, 28px);
   background: linear-gradient(135deg, var(--allen-pink) 0%, var(--allen-blue) 100%);
   color: black;
@@ -373,7 +525,6 @@ const icons = {
   color: var(--text-2);
 }
 
-
 .quote-translation {
   font-size: 14px;
   color: var(--text-2);
@@ -392,11 +543,14 @@ const icons = {
   border: 1px solid #eef1ff;
   transition: transform .25s ease, box-shadow .25s ease;
   text-align: center;
-  min-height: 180px;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .quick-card:hover{
-  transform: translateY(-4px);
-  box-shadow: 0 18px 36px rgba(78,127,255,0.18);
+  transform: translateY(-6px);
+  box-shadow: 0 20px 40px rgba(78,127,255,0.2);
 }
 .quick-card__icon{
   color: var(--allen-blue);
@@ -469,5 +623,11 @@ const icons = {
 @media (max-width: 768px){
   .rec-item{ grid-template-columns: 1fr; }
   .hero__stats{ grid-template-columns: repeat(3, 1fr); }
+  .user-banner {
+    padding: 12px 16px;
+  }
+  .quick-card {
+    min-height: 180px;
+  }
 }
 </style>
