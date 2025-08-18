@@ -34,9 +34,9 @@
               :class="{ active: selectedFriend && selectedFriend.friendsId === f.friendsId }"
               @click="selectFriend(f)"
             >
-              <el-avatar :size="48" :src="f.friendAvatar" />
+              <el-avatar :size="48" :src="f.friendAvatarUrl" />
               <div class="meta">
-                <div class="name">{{ f.friendName || f.friendsUserId }}</div>
+                <div class="name">{{ f.friendUserName || f.friendsUserId }}</div>
                 <div class="sub">添加时间：{{ formatDate(f.createdAt) }}</div>
               </div>
 
@@ -58,17 +58,17 @@
         <el-tab-pane label="好友请求" name="requests">
           <el-empty v-if="!friendRequests.length" description="暂无好友请求" />
           <div v-else class="request-list">
-            <div v-for="r in friendRequests" :key="r.id" class="request-row">
+            <div v-for="r in friendRequests" :key="r.friendsId" class="request-row">
               <div class="who">
-                <el-avatar :size="44" :src="r.fromAvatar" />
+                <el-avatar :size="44" :src="r.friendAvatarUrl" /> <!-- 已添加 CSS 强制圆形 -->
                 <div class="who-meta">
-                  <div class="name">{{ r.fromName || r.fromUserId }}</div>
-                  <div class="sub">请求时间：{{ formatDate(r.createdAt) }}</div>
+                  <div class="name">{{ r.friendUserName || '未知用户' }}</div> <!-- 修改：如果无昵称，显示“未知用户”而非 ID，提升美观 -->
+                  <div class="sub">请求时间：{{ formatDate(r.createdAt) }}</div> <!-- 时间已缩小 -->
                 </div>
               </div>
               <div class="ops">
-                <el-button type="primary" round @click="respondRequest(r.id, true)">接受</el-button>
-                <el-button type="danger" round @click="respondRequest(r.id, false)">拒绝</el-button>
+                <el-button type="primary" round @click="respondRequest(r.userId, true)">接受</el-button>
+                <el-button type="danger" round @click="respondRequest(r.userId, false)">拒绝</el-button>
               </div>
             </div>
           </div>
@@ -81,9 +81,9 @@
       <header class="chat-header">
         <template v-if="selectedFriend">
           <div class="chat-peer">
-            <el-avatar :size="44" :src="selectedFriend.friendAvatar" />
+            <el-avatar :size="44" :src="selectedFriend.friendAvatarUrl" />
             <div class="peer-meta">
-              <div class="name">{{ selectedFriend.friendName || selectedFriend.friendsUserId }}</div>
+              <div class="name">{{ selectedFriend.friendUserName || selectedFriend.friendsUserId }}</div>
               <div class="sub">已连接的好友</div>
             </div>
           </div>
@@ -166,7 +166,7 @@ export default defineComponent({
     const searchQuery = ref('');
 
     const friends = ref<FriendRecord[]>([]);
-    const friendRequests = ref<RequestItem[]>([]);
+    const friendRequests = ref<FriendRecord[]>([]);
     const selectedFriend = ref<FriendRecord | null>(null);
 
     const showAddDialog = ref(false);
@@ -180,7 +180,7 @@ export default defineComponent({
     const loadFriends = async () => {
       const res = await FriendsAPI.list();
       friends.value = res.data;
-      alreadyFriends.value = new Set(res.data.map(x => x.friendUserId));
+      alreadyFriends.value = new Set(res.data.map(x => x.friendsUserId));
       if (selectedFriend.value && !friends.value.find(f => f.friendsId === selectedFriend.value?.friendsId)) {
         selectedFriend.value = null;
       }
@@ -199,7 +199,7 @@ export default defineComponent({
 
     const filteredFriends = computed(() =>
       friends.value.filter(f => {
-        const name = (f.friendUserId || f.friendUserId || '').toLowerCase();
+        const name = (f.friendsUserId || f.friendUserName || '').toLowerCase();
         return name.includes(searchQuery.value.toLowerCase());
       })
     );
@@ -219,9 +219,10 @@ export default defineComponent({
       await FriendsAPI.request(toUserId);
       ElMessage.success('请求已发送'); sentTo.value.add(toUserId);
     };
-    const respondRequest = async (requestId: number, accept: boolean) => {
-      await FriendsAPI.respond(requestId, 1);
-      await loadRequests(); if (accept) await loadFriends();
+    const respondRequest = async (friendsId: string, accept: boolean) => {
+      await FriendsAPI.respond(friendsId, accept ? 1 : 2);
+      await loadRequests();
+      if (accept) await loadFriends();
       ElMessage.success(accept ? '已接受' : '已拒绝');
     };
     const removeFriend = async (friendsId: number) => {
@@ -317,11 +318,24 @@ export default defineComponent({
 /* 请求 */
 .request-list { overflow: auto; padding: 6px 2px 12px; display: grid; gap: 12px; }
 .request-row {
-  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px;
-  padding: 12px; border: 1px solid #edf0f5; border-radius: 18px;
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px; /* 增加间距，避免拥挤 */
+  padding: 14px; /* 稍大 padding 提升美观 */
+  border: 1px solid #edf0f5; border-radius: 20px; /* 更圆润 */
+  transition: background 0.2s, box-shadow 0.2s;
+  cursor: default; /* 非点击区域不需指针 */
 }
+.request-row:hover { background: #f9fcff; box-shadow: 0 4px 12px rgba(0,0,0,0.04); } /* 添加 hover 提升交互感 */
 .who { display: flex; align-items: center; gap: 12px; }
-.who-meta .name { font-weight: 700; }
+.who-meta .name { font-weight: 700; font-size: 15px; } /* 昵称稍大突出 */
+.who-meta .sub { color: #9ca3af; font-size: 11px; } /* 时间字体缩小到 11px，颜色更淡 */
+.ops { display: flex; gap: 8px; }
+.ops .el-button { padding: 0 16px; height: 32px; font-size: 13px; } /* 按钮更紧凑 */
+
+/* 强制头像圆形 */
+:deep(.el-avatar) {
+  border-radius: 50% !important; /* 确保正圆 */
+  object-fit: cover; /* 如果图片比例不对，强制覆盖填充 */
+}
 
 /* 右侧聊天占位 */
 .chat { padding: 18px; }

@@ -1,25 +1,26 @@
-import api from "./index";
+import api from "../utils/axios";
 
 export interface RawSearchItem {
-  friendsId: string;        // 对方的 userId
+  friendsId: string;        
   friendName: string;
   friendAvatarUrl?: string;
 }
 
 // 好友记录
 export interface FriendRecord {
-    friendsId: number;
-    userId: string;
-    friendUserId: string;
-    status: number;                     // 1=已添加, 2=待确认, 3=已拒绝
-    createdAt: string;
-    updatedAt: string;
+  friendsId: number;
+  userId: string;
+  friendsUserId: string;
+  friendUserName?: string;
+  friendAvatarUrl?: string;
+  status: number;
+  statusText?: string;
+  createdAt: string;
+  updateAt?: string;
 }
 
 // 好友请求项
 export interface RequestItem{
-    id: number;
-    fromUserId: string;
     toUserId: string;
 }
 
@@ -31,21 +32,31 @@ export interface SearchResult {
 }
 
 export const FriendsAPI = {
-    list:                   () => api.get<FriendRecord[]>(`/Friends`),
-    incoming:               () => api.get<RequestItem[]>(`/Friends/incoming`),
-    sent:                   () => api.get<RequestItem[]>(`/Friends/sent-requests`),
-    request:                (toUserId: string) => api.post('Friends/requests', { toUserId }),
-    respond:                (requestId:number, status:number) => api.put('Friends/status',{ requestId, status }),
-    remove:                 (friendsId:number) => api.delete(`/Friends/${friendsId}`),
-    check:                  (friendUserId: string) => api.get<{status: number}>(`/Friends/check/${friendUserId}`),
-    count:                  () => api.get<{count: number}>(`/Friends/count`),
+    list:                   () => api.get<FriendRecord[]>(`api/Friends`),
+
+    incoming:               () => api.get<FriendRecord[]>(`api/Friends/requests`),
+
+    sent:                   () => api.get<RequestItem[]>(`api/Friends/sent-requests`),
+
+    request:                (friendsUserId: string) => api.post('api/Friends/request', { friendsUserId}),
+
+    respond:                (friendsId:string, status:number) => api.put('api/Friends/status',
+                                                                    { friendsId, status },
+                                                                    { headers: { 'Content-Type': 'application/json' } }
+                                                                    ),
+
+    remove:                 (friendsId:number) => api.delete(`api/Friends/${friendsId}`),
+
+    check:                  (friendUserId: string) => api.get<{status: number}>(`api/Friends/check/${friendUserId}`),
+
+    count:                  () => api.get<{count: number}>(`api/Friends/count`),
 
     searchRaw: (q: string) =>
-    api.get<RawSearchItem[]>('/Friends/search', { params: { q } }),
+    api.get<RawSearchItem[]>('api/Friends/search', { params: { q } }),
 
     // 映射
     search: async (nickname: string) => {
-    const { data } = await api.get<RawSearchItem[]>('/Friends/search-users', { params: { nickname } });
+    const { data } = await api.get<RawSearchItem[]>('api/Friends/search-users', { params: { nickname } });
     const normalized: SearchResult[] = data.map(it => ({
       userId: it.friendsId,
       name: it.friendName,
