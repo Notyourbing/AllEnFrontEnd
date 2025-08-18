@@ -157,7 +157,7 @@ export default defineComponent({
     const isAdventureMode = ref(!!levelId.value);
     
     // 状态管理
-    const activeTab = ref<'new' | 'review' | 'bookmark'>('review');
+    const activeTab = ref<'new' | 'review' | 'bookmark'>('new');
     const isLearning = ref(false);
     const showResult = ref(false);
     const isAnswerCorrect = ref(false);
