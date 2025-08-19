@@ -17,6 +17,7 @@
             <el-menu-item index="/oral_practice">AI oral</el-menu-item>
             <el-menu-item index="/listening_practice">Listening</el-menu-item>
             <el-menu-item index="/adventure">Adventure</el-menu-item>
+            <el-menu-item index="/crossword">CrossWord</el-menu-item>
             <el-menu-item index="/study-plans">Study plan</el-menu-item>
             <el-menu-item index="/learningresources">Resources</el-menu-item>
             <el-menu-item index="/leaderboard">Ranking</el-menu-item>
