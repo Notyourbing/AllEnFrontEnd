@@ -25,6 +25,7 @@ import AddNewStudyPlan from '../views/AddNewStudyPlan.vue';
 import ResourcesVideoOwn from '../views/ResourcesVideoOwn.vue';
 import ResourcesDocumentOwn from '../views/ResourcesDocumentOwn.vue';
 import AdventurePath from '../views/AdventurePath.vue';
+import CrossWord from '../views/Crossword.vue';
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -147,7 +148,12 @@ const routes: Array<RouteRecordRaw> = [
     path: '/adventure',
     name: 'AdventurePath',
     component: AdventurePath
-  }
+    },
+  {
+        path: '/crossword',
+        name: 'CrossWord',
+      component: CrossWord
+    }
 ]
 
 const router = createRouter({
