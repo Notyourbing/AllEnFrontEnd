@@ -4,19 +4,21 @@
         <div class="page-header">
             <h1>填词游戏</h1>
         </div>
+
         <!-- 左右内容区域 -->
         <div class="main-content">
             <!-- 左侧题目列表 -->
             <div class="left-section">
                 <h3>提示</h3>
                 <div class="clues-container">
-                    <div class="clue-item" v-for="clue in clues" :key="clue.id">
-                        <strong>{{ clue.number }}.</strong> {{ clue.text }}
+                    <div class="clue-item" v-for="clue in selectedclues" :key="clue.clueId">
+                        {{ clue.clueDescription }}
                     </div>
                 </div>
-                <el-button type="primary" class="submit-button" @click="checkAnswers">
-                    提交答案
-                </el-button>
+                <div class="button-group">
+                    <el-button type="primary" @click="checkAnswers">提交答案</el-button>
+                    <el-button type="warning" @click="loadNewPuzzle">更换题目</el-button>
+                </div>
             </div>
 
             <!-- 右侧填字棋盘 -->
@@ -29,10 +31,10 @@
                                  :key="colIndex"
                                  class="grid-cell"
                                  :class="{
-                        'black-cell': solution[rowIndex][colIndex] === '#',
-                        correct: isCorrect(rowIndex, colIndex),
-                        wrong: isWrong(rowIndex, colIndex)
-                     }">
+                  'black-cell': solution[rowIndex][colIndex] === '#',
+                  correct: isCorrect(rowIndex, colIndex),
+                  wrong: isWrong(rowIndex, colIndex)
+                }">
                                 <input v-if="solution[rowIndex][colIndex] !== '#'"
                                        v-model="grid[rowIndex][colIndex]"
                                        maxlength="1"
@@ -42,45 +44,64 @@
                     </div>
                 </div>
             </div>
-
         </div>
     </div>
 </template>
 
 <script setup>
-    import { ref } from "vue";
+    import { ref, onMounted } from "vue";
     import { ElMessage } from "element-plus";
+    import api from '../utils/axios'
 
-    // 题目 (英语)
-    const clues = ref([
-        { id: 1, number: 1, text: "A pet that says 'meow' (Across)" }, // CAT
-        { id: 2, number: 2, text: "A fruit that keeps the doctor away (Down)" }, // APPLE
-        { id: 3, number: 3, text: "A loyal pet that barks (Across)" }, // DOG
-        { id: 4, number: 4, text: "A loyal pet that barks (Across)" }, // DOG
-        { id: 5, number: 5, text: "A loyal pet that barks (Across)" }, // DOG
-    ]);
-
-    // 正确答案 (solution = 完整答案)
-    const solution = [
-        ["#", "C", "A", "T", "#"],
-        ["#", "#", "P", "#", "#"],
-        ["D", "O", "G", "P", "L"],
-        ["#", "#", "L", "#", "E"],
-        ["#", "#", "E", "#", "#"],
-    ];
-
-    // 玩家看到的棋盘 (grid = 部分字母 + 空格)
-    const grid = ref([
-        ["#", "C", "", "", "#"],   // CAT -> 只给 C
-        ["#", "#", "P", "#", "#"], // APPLE -> 给 P
-        ["D", "", "", "", "L"],    // DOG + APPLE 交叉，给 D 和 L
-        ["#", "#", "", "#", "E"],  // 给 E
-        ["#", "#", "", "#", "#"],
-    ]);
-
-    // 结果状态
+    // 数据
+    const PuzzlesData = ref([]);
+    const selectedclues = ref([]);
+    const grid = ref([]);
+    const solution = ref([]);
     const correctCells = ref(new Set());
     const wrongCells = ref(new Set());
+
+    // 初始化空棋盘
+    function initEmptyGrid(size = 5) {
+        const empty = Array.from({ length: size }, () => Array(size).fill('#'));
+        grid.value = JSON.parse(JSON.stringify(empty));
+        solution.value = JSON.parse(JSON.stringify(empty));
+    }
+
+    // 加载新题目
+    async function loadNewPuzzle() {
+        if (!PuzzlesData.value || PuzzlesData.value.length === 0) return;
+
+        // 清空棋盘
+        initEmptyGrid();
+
+        // 随机选择题目
+        const randomIndex = Math.floor(Math.random() * PuzzlesData.value.length);
+        const temp_id = PuzzlesData.value[randomIndex].puzzleId;
+
+        const res = await api.get('/api/game/get-clue', { params: { id: temp_id } });
+        selectedclues.value = res.data.clues;
+
+        // 填充棋盘
+        for (const clue of selectedclues.value) {
+            const randomIndex = Math.floor(Math.random() * clue.answer.length); 
+            if (clue.direction === "Across") {
+                for (let j = 0; j < clue.answer.length; j++) {
+                    solution.value[clue.beginH - 1][clue.beginL - 1 + j] = clue.answer[j];
+                    grid.value[clue.beginH - 1][clue.beginL - 1 + j] = j === randomIndex ? clue.answer[j] : "";
+                }
+            } else {
+                for (let j = 0; j < clue.answer.length; j++) {
+                    solution.value[clue.beginH - 1 + j][clue.beginL - 1] = clue.answer[j];
+                    grid.value[clue.beginH - 1 + j][clue.beginL - 1] = j === randomIndex ? clue.answer[j] : "";
+                }
+            }
+        }
+
+        // 清空状态
+        correctCells.value.clear();
+        wrongCells.value.clear();
+    }
 
     // 检查答案
     function checkAnswers() {
@@ -88,11 +109,11 @@
         wrongCells.value.clear();
         let allCorrect = true;
 
-        for (let r = 0; r < solution.length; r++) {
-            for (let c = 0; c < solution[r].length; c++) {
-                if (solution[r][c] !== "#") {
+        for (let r = 0; r < solution.value.length; r++) {
+            for (let c = 0; c < solution.value[r].length; c++) {
+                if (solution.value[r][c] !== "#") {
                     const input = (grid.value[r][c] || "").toUpperCase();
-                    if (input === solution[r][c]) {
+                    if (input === solution.value[r][c]) {
                         correctCells.value.add(`${r}-${c}`);
                     } else {
                         wrongCells.value.add(`${r}-${c}`);
@@ -103,19 +124,27 @@
         }
 
         if (allCorrect) {
-            ElMessage.success("All correct! Well done!");
+            ElMessage.success("全部正确！恭喜！");
+            setTimeout(loadNewPuzzle, 800);
         } else {
-            ElMessage.warning("Some answers are wrong. Try again!");
+            ElMessage.warning("有答案错误，请检查！");
         }
     }
 
-    // 工具方法
+    // 工具函数
     function isCorrect(r, c) {
         return correctCells.value.has(`${r}-${c}`);
     }
     function isWrong(r, c) {
         return wrongCells.value.has(`${r}-${c}`);
     }
+
+    // 页面加载时初始化
+    onMounted(async () => {
+        const res = await api.get('/api/game/get-puzzle');
+        PuzzlesData.value = res.data.puzzles;
+        await loadNewPuzzle();
+    });
 </script>
 
 <style>
@@ -174,17 +203,23 @@
         border-radius: 8px;
         background-color: #fafafa;
         border: 1px solid #eee;
-        text-align: left; 
+        text-align: left;
     }
 
 
-    .submit-button {
-        margin-top: auto;
-        align-self: center;
-        padding: 8px 16px;
-        font-size: 16px;
-        border-radius: 10px;
+    .button-group {
+        display: flex;
+        justify-content: center; /* 按钮居中 */
+        gap: 12px; /* 按钮间距 */
+        margin-top: auto; /* 贴底 */
     }
+
+        .button-group .el-button {
+            padding: 8px 16px;
+            font-size: 16px;
+            border-radius: 10px;
+        }
+
 
     .right-section {
         flex: 1;
