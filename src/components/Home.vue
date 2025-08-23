@@ -36,9 +36,41 @@
       <div class="user-welcome" v-if="user">
         欢迎回来，{{ user.userName }}！今日学习目标已完成 <el-progress :percentage="65" :show-text="false" />
       </div>
+      
       <el-card class="quote-card" shadow="hover">
-        <div class="quote-text">"{{ dailyQuote.en }}"</div>
-        <div class="quote-translation">{{ dailyQuote.cn }}</div>
+        <div class="quote-header">
+          <span class="quote-title">
+            <span class="quote-icon">💡</span>
+            每日一句
+          </span>
+          <el-button 
+            text 
+            size="small" 
+            @click="refreshQuote"
+            :loading="isLoadingQuote"
+            :disabled="isLoadingQuote"
+            class="refresh-btn"
+          >
+            <span class="refresh-icon" :class="{ 'spinning': isLoadingQuote }">🔄</span>
+            {{ isLoadingQuote ? '换句中' : '换一句' }}
+          </el-button>
+        </div>
+        
+        <div class="quote-content" :class="{ 'loading': isLoadingQuote }">
+          <div class="quote-text">{{ dailyQuote.en }}</div>
+          <div class="quote-divider"></div>
+          <div class="quote-translation">{{ dailyQuote.cn }}</div>
+        </div>
+        
+        <!-- loading 状态指示器 -->
+        <div v-if="isLoadingQuote" class="quote-loading">
+          <div class="loading-dots">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <span>正在为你挑选新句子...</span>
+        </div>
       </el-card>
     </section>
 
@@ -121,10 +153,11 @@
 import { defineComponent, ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios' 
+import { Loading } from '@element-plus/icons-vue'
 
 // 定义后端返回数据的类型
 interface BackendMaterial {
-  id: string     
+  id: string      
   title: string   
   skillType: string
   examType: string
@@ -180,9 +213,136 @@ export default defineComponent({
 
     // 每日一句（保持不变）
     const dailyQuote = ref({
-      en: "The best way to predict the future is to create it.",
-      cn: "预测未来的最好方式就是创造它。"
+      en: "Loading...",
+      cn: "加载中..."
     })
+
+    const isLoadingQuote = ref(false)
+    const currentQuoteIndex = ref(0)
+
+    // 精选中英文对照句子库（30个）
+    const quotesLibrary = [
+      {
+        en: "The best way to predict the future is to create it.",
+        cn: "预测未来的最好方式就是创造它。"
+      },
+      {
+        en: "Success is not final, failure is not fatal: it is the courage to continue that counts.",
+        cn: "成功不是终点，失败也不是致命的：重要的是继续前进的勇气。"
+      },
+      {
+        en: "The future belongs to those who believe in the beauty of their dreams.",
+        cn: "未来属于那些相信梦想之美的人。"
+      },
+      {
+        en: "It is during our darkest moments that we must focus to see the light.",
+        cn: "在我们最黑暗的时刻，我们必须专注于寻找光明。"
+      },
+      {
+        en: "The way to get started is to quit talking and begin doing.",
+        cn: "开始的方法就是停止空谈，开始行动。"
+      },
+      {
+        en: "Don't let yesterday take up too much of today.",
+        cn: "不要让昨天占据今天太多的时间。"
+      },
+      {
+        en: "You learn more from failure than from success.",
+        cn: "你从失败中学到的比从成功中学到的更多。"
+      },
+      {
+        en: "If you are working on something that you really care about, you don't have to be pushed.",
+        cn: "如果你正在做你真正关心的事情，你不需要被推动。"
+      },
+      {
+        en: "Life is what happens when you're busy making other plans.",
+        cn: "生活就是在你忙于制定其他计划时发生的事情。"
+      },
+      {
+        en: "The only impossible journey is the one you never begin.",
+        cn: "唯一不可能的旅程是你从未开始的那一个。"
+      },
+      {
+        en: "In the middle of difficulty lies opportunity.",
+        cn: "在困难的中间蕴藏着机会。"
+      },
+      {
+        en: "Everything you've ever wanted is on the other side of fear.",
+        cn: "你想要的一切都在恐惧的另一边。"
+      },
+      {
+        en: "Believe you can and you're halfway there.",
+        cn: "相信你能做到，你就已经成功了一半。"
+      },
+      {
+        en: "The only person you are destined to become is the person you decide to be.",
+        cn: "你注定成为的唯一的人，就是你决定成为的人。"
+      },
+      {
+        en: "What lies behind us and what lies before us are tiny matters compared to what lies within us.",
+        cn: "我们身后和面前的事物与我们内心的力量相比，都是微不足道的。"
+      },
+      {
+        en: "Do not go where the path may lead, go instead where there is no path and leave a trail.",
+        cn: "不要走别人走过的路，而要开辟新路，留下足迹。"
+      },
+      {
+        en: "The greatest glory in living lies not in never falling, but in rising every time we fall.",
+        cn: "生命中最大的荣耀不在于从未跌倒，而在于每次跌倒后都能重新站起来。"
+      },
+      {
+        en: "Education is the most powerful weapon which you can use to change the world.",
+        cn: "教育是你可以用来改变世界的最强大的武器。"
+      },
+      {
+        en: "The mind is everything. What you think you become.",
+        cn: "思想决定一切。你想什么，就会成为什么。"
+      },
+      {
+        en: "Twenty years from now you will be more disappointed by the things you didn't do than by the ones you did do.",
+        cn: "二十年后，你会为那些你没有做的事情感到更失望，而不是你做过的事情。"
+      },
+      {
+        en: "A person who never made a mistake never tried anything new.",
+        cn: "从不犯错误的人从来不会尝试任何新东西。"
+      },
+      {
+        en: "The journey of a thousand miles begins with one step.",
+        cn: "千里之行，始于足下。"
+      },
+      {
+        en: "It does not matter how slowly you go as long as you do not stop.",
+        cn: "只要你不停下来，走得多慢都没关系。"
+      },
+      {
+        en: "Our greatest weakness lies in giving up. The most certain way to succeed is always to try just one more time.",
+        cn: "我们最大的弱点在于放弃。成功最可靠的方法就是再试一次。"
+      },
+      {
+        en: "Yesterday is history, tomorrow is a mystery, today is a gift of God, which is why we call it the present.",
+        cn: "昨天是历史，明天是谜团，今天是上帝的礼物，这就是为什么我们称之为现在。"
+      },
+      {
+        en: "The difference between ordinary and extraordinary is that little extra.",
+        cn: "平凡与非凡的区别在于那一点点额外的努力。"
+      },
+      {
+        en: "Innovation distinguishes between a leader and a follower.",
+        cn: "创新区分了领导者和追随者。"
+      },
+      {
+        en: "Your limitation—it's only your imagination.",
+        cn: "你的局限——它只存在于你的想象中。"
+      },
+      {
+        en: "Push yourself, because no one else is going to do it for you.",
+        cn: "推动自己前进，因为没有人会为你这样做。"
+      },
+      {
+        en: "Great things never come from comfort zones.",
+        cn: "伟大的事物从来不会来自舒适区。"
+      }
+    ]
 
     // 快速入口（保持不变）
     const quickEntries = ref([
@@ -216,53 +376,146 @@ export default defineComponent({
     const recommends = ref<any[]>([])
     const popularCourses = ref<any[]>([])
 
-    // 获取首页卡片数据
-    const fetchHomeCards = async () => {
-  isLoading.value = true;
-  try {
-    const userId = user.value?.Id;
-    if (!userId) {
-      throw new Error('用户ID不存在');
+    // 获取随机句子索引（避免连续重复）
+    const getRandomQuoteIndex = (excludeIndex?: number): number => {
+      let randomIndex: number
+      do {
+        randomIndex = Math.floor(Math.random() * quotesLibrary.length)
+      } while (randomIndex === excludeIndex && quotesLibrary.length > 1)
+      
+      return randomIndex
     }
 
-    const token = getAuthToken();
-    const response = await axios.get(
-      `${API_BASE}/api/home/home/cards/${userId}`,
-      { headers: { Authorization: `Bearer ${token}` } }
-    );
-    
-    console.log("API响应数据:", response.data); // 调试用
-    
-    const backendData: BackendResponse = response.data;
+    // 设置每日一句
+    const setDailyQuote = (index: number) => {
+      currentQuoteIndex.value = index
+      dailyQuote.value = quotesLibrary[index]
+    }
 
-    
-    popularCourses.value = (backendData?.hot || []).map(item => ({
-      id: item.id, 
-      title: item.title, 
-      desc: `${item.skillType}精品课程`,
-      hours: Math.floor(Math.random() * 10) + 1,
-      rate: 4.5 + Math.random() * 0.5,
-      cover: item.previewUrl || `https://picsum.photos/seed/${item.id}/600/360`
-    }));
+    // 获取今日一句（带日期缓存）
+    const getTodayQuote = () => {
+      const today = new Date().toDateString()
+      const cachedDate = localStorage.getItem('dailyQuote_date')
+      const cachedIndex = localStorage.getItem('dailyQuote_index')
+      
+      // 如果是同一天且有缓存，使用缓存的索引
+      if (cachedDate === today && cachedIndex !== null) {
+        const index = parseInt(cachedIndex, 10)
+        if (index >= 0 && index < quotesLibrary.length) {
+          setDailyQuote(index)
+          return
+        }
+      }
+      
+      // 否则生成新的随机句子
+      const randomIndex = getRandomQuoteIndex()
+      setDailyQuote(randomIndex)
+      
+      // 缓存今日句子
+      localStorage.setItem('dailyQuote_date', today)
+      localStorage.setItem('dailyQuote_index', randomIndex.toString())
+    }
 
-    
-    recommends.value = (backendData?.forYou || []).map(item => ({
-      id: item.id, 
-      title: item.title, 
-      subtitle: `${item.examType}精选课程`,
-      tags: [item.skillType],
-      to: `pathway/${item.id}`,
-      cover: item.previewUrl || `https://picsum.photos/seed/${item.id}/540/300`
-    }));
+    // 刷新句子（换一句功能）
+    const refreshQuote = async () => {
+      isLoadingQuote.value = true
+      
+      // 随机延迟 800-2000ms，增加真实感
+      const randomDelay = Math.random() * 400 + 500
+      
+      await new Promise(resolve => setTimeout(resolve, randomDelay))
+      
+      try {
+        // 获取新的随机句子（避免重复当前句子）
+        const newIndex = getRandomQuoteIndex(currentQuoteIndex.value)
+        setDailyQuote(newIndex)
+        
+        // 更新缓存（这样"换一句"后的句子会成为今天的句子）
+        const today = new Date().toDateString()
+        localStorage.setItem('dailyQuote_date', today)
+        localStorage.setItem('dailyQuote_index', newIndex.toString())
+        
+      } catch (error) {
+        console.error('刷新句子失败:', error)
+        // 即使出错也要显示一个句子
+        const fallbackIndex = getRandomQuoteIndex(currentQuoteIndex.value)
+        setDailyQuote(fallbackIndex)
+      } finally {
+        isLoadingQuote.value = false
+      }
+    }
 
-  } catch (error) {
-    console.error('获取首页卡片数据失败:', error);
-    popularCourses.value = fallbackPopularCourses;
-    recommends.value = fallbackRecommends;
-  } finally {
-    isLoading.value = false;
-  }
-}
+    // 初始化每日一句
+    const initDailyQuote = () => {
+      // 先显示加载状态
+      dailyQuote.value = {
+        en: "Loading daily inspiration...",
+        cn: "加载每日灵感..."
+      }
+      
+      // 模拟短暂加载时间，让用户感知到内容是"新鲜"的
+      setTimeout(() => {
+        getTodayQuote()
+      }, 300)
+    }
+
+    // 获取句子库统计信息（可选，用于调试或展示）
+    const getQuoteStats = () => {
+      return {
+        total: quotesLibrary.length,
+        current: currentQuoteIndex.value + 1,
+        percentage: Math.round(((currentQuoteIndex.value + 1) / quotesLibrary.length) * 100)
+      }
+    }
+
+
+    // 获取首页卡片数据
+    const fetchHomeCards = async () => {
+      isLoading.value = true;
+      try {
+        const userId = user.value?.Id;
+        if (!userId) {
+          throw new Error('用户ID不存在');
+        }
+
+        const token = getAuthToken();
+        const response = await axios.get(
+          `${API_BASE}/api/home/home/cards/${userId}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        
+        console.log("API响应数据:", response.data); // 调试用
+        
+        const backendData: BackendResponse = response.data;
+
+        
+        popularCourses.value = (backendData?.hot || []).map(item => ({
+          id: item.id, 
+          title: item.title, 
+          desc: `${item.skillType}精品课程`,
+          hours: Math.floor(Math.random() * 10) + 1,
+          rate: 4.5 + Math.random() * 0.5,
+          cover: item.previewUrl || `https://picsum.photos/seed/${item.id}/600/360`
+        }));
+
+        
+        recommends.value = (backendData?.forYou || []).map(item => ({
+          id: item.id, 
+          title: item.title, 
+          subtitle: `${item.examType}精选课程`,
+          tags: [item.skillType],
+          to: `pathway/${item.id}`,
+          cover: item.previewUrl || `https://picsum.photos/seed/${item.id}/540/300`
+        }));
+
+      } catch (error) {
+        console.error('获取首页卡片数据失败:', error);
+        popularCourses.value = fallbackPopularCourses;
+        recommends.value = fallbackRecommends;
+      } finally {
+        isLoading.value = false;
+      }
+    }
 
     // 默认数据（当后端请求失败时使用）
     const fallbackPopularCourses = [
@@ -327,6 +580,9 @@ export default defineComponent({
       // 进入动画
       requestAnimationFrame(() => document.documentElement.classList.add('allen-ready'))
       
+      // 初始化每日一句
+      initDailyQuote()
+
       // 获取首页卡片数据
       fetchHomeCards()
     })
@@ -339,7 +595,10 @@ export default defineComponent({
       quickEntries,
       recommends,
       popularCourses,
-      dailyQuote
+      dailyQuote,
+      isLoadingQuote,
+      refreshQuote, // 导出刷新函数供模板使用
+      getQuoteStats 
     }
   }
 })
@@ -628,6 +887,234 @@ const icons = {
   }
   .quick-card {
     min-height: 180px;
+  }
+}
+
+/* 每日一句样式 - 添加到原有样式中 */
+.daily-quote {
+  margin: 12px auto 20px;
+}
+
+.quote-card {
+  border-radius: 18px;
+  background: rgba(255,255,255,0.7);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.4);
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.quote-card:hover {
+  background: rgba(255,255,255,0.85);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(78, 127, 255, 0.15);
+}
+
+.quote-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(78, 127, 255, 0.1);
+}
+
+.quote-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--allen-blue);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quote-icon {
+  font-size: 18px;
+  animation: glow 2s ease-in-out infinite alternate;
+}
+
+.quote-counter {
+  font-size: 12px;
+  color: var(--text-2);
+  font-weight: 400;
+  margin-left: 4px;
+}
+
+.refresh-btn {
+  color: var(--allen-pink) !important;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.refresh-btn:hover:not(:disabled) {
+  background: linear-gradient(90deg, var(--allen-pink), var(--allen-blue));
+  color: white !important;
+  border-radius: 12px;
+  transform: scale(1.05);
+}
+
+.refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.refresh-icon {
+  display: inline-block;
+  transition: transform 0.3s ease;
+}
+
+.refresh-icon.spinning {
+  animation: spin 1s linear infinite;
+}
+
+.quote-content {
+  text-align: center;
+  padding: 8px 0;
+  transition: all 0.4s ease;
+}
+
+.quote-content.loading {
+  opacity: 0.5;
+  transform: translateY(10px);
+}
+
+.quote-text {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-1);
+  line-height: 1.6;
+  margin-bottom: 12px;
+  font-style: italic;
+  transition: all 0.4s ease;
+  position: relative;
+}
+
+.quote-text::before {
+  content: '"';
+  position: absolute;
+  left: -16px;
+  top: -8px;
+  font-size: 32px;
+  color: var(--allen-pink);
+  opacity: 0.3;
+  font-family: serif;
+}
+
+.quote-text::after {
+  content: '"';
+  position: absolute;
+  right: -16px;
+  bottom: -8px;
+  font-size: 32px;
+  color: var(--allen-pink);
+  opacity: 0.3;
+  font-family: serif;
+}
+
+.quote-divider {
+  width: 60px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--allen-pink), var(--allen-blue));
+  margin: 16px auto;
+  border-radius: 1px;
+  opacity: 0.6;
+}
+
+.quote-translation {
+  font-size: 14px;
+  color: var(--text-2);
+  line-height: 1.5;
+  margin-top: 8px;
+  transition: all 0.4s ease;
+}
+
+.quote-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--allen-blue);
+  font-size: 14px;
+}
+
+.loading-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.loading-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--allen-pink);
+  animation: bounce 1.4s ease-in-out infinite both;
+}
+
+.loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+.loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+.loading-dots span:nth-child(3) { animation-delay: 0s; }
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .quote-header {
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  
+  .refresh-btn {
+    align-self: flex-end;
+  }
+  
+  .quote-text {
+    font-size: 15px;
+    margin: 0 20px 12px 20px;
+  }
+  
+  .quote-translation {
+    font-size: 13px;
+  }
+  
+  .quote-text::before,
+  .quote-text::after {
+    display: none;
+  }
+}
+
+/* 动画定义 */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes bounce {
+  0%, 80%, 100% { 
+    transform: scale(0);
+    opacity: 0.5;
+  } 
+  40% { 
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes glow {
+  0% { opacity: 0.7; }
+  100% { opacity: 1; }
+}
+
+@keyframes fadeIn {
+  from { 
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 </style>
