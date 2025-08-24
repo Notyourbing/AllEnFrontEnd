@@ -35,6 +35,7 @@
                 <el-button type="primary" plain class="block-button" @click="goToMyResources">📦 我的资源</el-button>
                 <el-button type="primary" plain class="block-button" @click="goToMyAchievements">🏆 我的成就</el-button>
                 <el-button type="primary" plain class="block-button" @click="goToMyFriends">👥 我的好友</el-button>
+                <el-button type="primary" plain class="block-button" @click="showLearningRecord">📊 我的记录</el-button>
             </div>
 
             <!-- 右侧区域 -->
@@ -58,12 +59,35 @@
                 💬 反馈入口
             </el-button>
         </el-tooltip>
+
+        <!-- 学习记录对话框 -->
+        <el-dialog
+            v-model="showRecordDialog"
+            title="我的学习记录"
+            width="80%"
+            :before-close="handleCloseRecordDialog"
+            @open="onDialogOpen"
+        >
+            <div class="record-container">
+                <div class="chart-container" ref="chartContainer"></div>
+                <div class="record-summary">
+                    <div class="summary-item">
+                        <span class="summary-label">近7日总学习单词数：</span>
+                        <span class="summary-value">{{ totalWords }}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">平均每日学习：</span>
+                        <span class="summary-value">{{ averageWords }}</span>
+                    </div>
+                </div>
+            </div>
+        </el-dialog>
     </div>
 </template>
 
 <script setup>
 
-    import { ref, onMounted, watch } from 'vue'
+    import { ref, onMounted, watch, nextTick } from 'vue'
     import { useRoute, useRouter } from 'vue-router' // 引入 router
     import { getCoinBalance, dailySignIn } from '@/api';
     import api from '../utils/axios'
@@ -95,6 +119,16 @@
         { id: 5, title: '推荐好书', content: '最近看了一本书，非常推荐给大家。' },
         { id: 6, title: '学习记录', content: '这是今天的学习成果！。' },
     ])
+
+    // 学习记录相关数据
+    const showRecordDialog = ref(false)
+    const chartContainer = ref(null)
+    const totalWords = ref(0)
+    const averageWords = ref(0)
+    const learningData = ref({
+        dates: [],
+        wordCounts: []
+    })
 
     onMounted(async () => {
         
@@ -222,6 +256,314 @@
     
     function goToMyAchievements() {
         router.push('/user/achievements')
+    }
+
+    // 显示学习记录
+    async function showLearningRecord() {
+        showRecordDialog.value = true
+    }
+
+    // 对话框打开时的处理
+    async function onDialogOpen() {
+        await fetchLearningData()
+    }
+
+    // 获取学习数据
+    async function fetchLearningData() {
+        if (!user.value.Id) {
+            ElMessage.error('用户信息获取失败')
+            return
+        }
+
+        console.log('开始获取学习数据，用户ID:', user.value.Id)
+
+        try {
+            const dates = []
+            const wordCounts = []
+            let total = 0
+
+            // 获取近7天的日期（包含当天）
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date()
+                date.setDate(date.getDate() - i)
+                const dateStr = date.toISOString().split('T')[0]
+                dates.push(dateStr)
+                
+                try {
+                    const response = await api.get('/api/UserDailyWords', {
+                        params: {
+                            userId: user.value.Id,
+                            studyDate: dateStr
+                        }
+                    })
+                    
+                    console.log(`API响应 ${dateStr}:`, response.data)
+                    
+                    // 解析API响应，获取wordCount字段
+                    let count = 0
+                    if (response.data && response.data.success && response.data.data) {
+                        count = parseInt(response.data.data.wordCount) || 0
+                    }
+                    wordCounts.push(count)
+                    total += count
+                    console.log(`日期 ${dateStr} 学习单词数: ${count}`)
+                } catch (error) {
+                    console.error(`获取${dateStr}的学习数据失败:`, error)
+                    wordCounts.push(0)
+                }
+            }
+
+            console.log('最终数据:', { dates, wordCounts, total })
+            
+            learningData.value = { dates, wordCounts }
+            totalWords.value = total
+            averageWords.value = Math.round(total / 7)
+
+            console.log('数据更新完成:', {
+                totalWords: totalWords.value,
+                averageWords: averageWords.value,
+                learningData: learningData.value
+            })
+
+            // 延迟渲染图表，确保对话框完全打开
+            setTimeout(() => {
+                renderChart()
+            }, 300)
+        } catch (error) {
+            console.error('获取学习数据失败:', error)
+            ElMessage.error('获取学习数据失败')
+        }
+    }
+
+    // 渲染图表
+    function renderChart() {
+        if (!chartContainer.value || !learningData.value.dates.length) {
+            console.log('图表容器或数据不存在')
+            return
+        }
+
+        console.log('开始渲染图表，数据:', learningData.value)
+
+        // 尝试使用ECharts，如果失败则使用Canvas绘制简单图表
+        import('echarts').then((echarts) => {
+            // 确保容器存在
+            if (!chartContainer.value) {
+                console.error('图表容器不存在')
+                return
+            }
+
+            const chart = echarts.init(chartContainer.value)
+            
+            const option = {
+                title: {
+                    text: '近7日学习单词数量',
+                    left: 'center',
+                    textStyle: {
+                        color: '#333',
+                        fontSize: 18,
+                        fontWeight: 'bold'
+                    }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        const data = params[0]
+                        return `${data.name}<br/>学习单词数：${data.value}个`
+                    }
+                },
+                xAxis: {
+                    type: 'category',
+                    data: learningData.value.dates.map(date => {
+                        const d = new Date(date)
+                        return `${d.getMonth() + 1}/${d.getDate()}`
+                    }),
+                    axisLabel: {
+                        color: '#666',
+                        fontSize: 12
+                    },
+                    axisLine: {
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '单词数量',
+                    nameTextStyle: {
+                        color: '#666',
+                        fontSize: 12
+                    },
+                    axisLabel: {
+                        color: '#666',
+                        fontSize: 12
+                    },
+                    axisLine: {
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: '#f0f0f0'
+                        }
+                    }
+                },
+                series: [{
+                    name: '学习单词数',
+                    type: 'line',
+                    data: learningData.value.wordCounts,
+                    smooth: true,
+                    lineStyle: {
+                        color: '#409EFF',
+                        width: 3
+                    },
+                    itemStyle: {
+                        color: '#409EFF',
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    },
+                    areaStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0,
+                            y: 0,
+                            x2: 0,
+                            y2: 1,
+                            colorStops: [{
+                                offset: 0,
+                                color: 'rgba(64, 158, 255, 0.3)'
+                            }, {
+                                offset: 1,
+                                color: 'rgba(64, 158, 255, 0.1)'
+                            }]
+                        }
+                    },
+                    symbol: 'circle',
+                    symbolSize: 8
+                }],
+                grid: {
+                    left: '10%',
+                    right: '10%',
+                    top: '15%',
+                    bottom: '15%'
+                }
+            }
+
+            chart.setOption(option)
+            console.log('ECharts图表渲染完成')
+
+            // 监听窗口大小变化
+            window.addEventListener('resize', () => {
+                chart.resize()
+            })
+        }).catch(error => {
+            console.error('加载ECharts失败，使用Canvas绘制:', error)
+            renderSimpleChart()
+        })
+    }
+
+    // 使用Canvas绘制简单图表
+    function renderSimpleChart() {
+        if (!chartContainer.value) return
+
+        const canvas = document.createElement('canvas')
+        canvas.width = chartContainer.value.clientWidth
+        canvas.height = chartContainer.value.clientHeight
+        canvas.style.width = '100%'
+        canvas.style.height = '100%'
+        
+        // 清空容器
+        chartContainer.value.innerHTML = ''
+        chartContainer.value.appendChild(canvas)
+        
+        const ctx = canvas.getContext('2d')
+        const width = canvas.width
+        const height = canvas.height
+        const padding = 60
+        
+        // 清空画布
+        ctx.clearRect(0, 0, width, height)
+        
+        // 绘制标题
+        ctx.fillStyle = '#333'
+        ctx.font = 'bold 18px Arial'
+        ctx.textAlign = 'center'
+        ctx.fillText('近7日学习单词数量', width / 2, 30)
+        
+        // 计算数据范围
+        const maxValue = Math.max(...learningData.value.wordCounts, 1)
+        const minValue = 0
+        
+        // 绘制坐标轴
+        ctx.strokeStyle = '#ddd'
+        ctx.lineWidth = 1
+        
+        // Y轴
+        ctx.beginPath()
+        ctx.moveTo(padding, padding)
+        ctx.lineTo(padding, height - padding)
+        ctx.stroke()
+        
+        // X轴
+        ctx.beginPath()
+        ctx.moveTo(padding, height - padding)
+        ctx.lineTo(width - padding, height - padding)
+        ctx.stroke()
+        
+        // 绘制数据点和连线
+        const dataWidth = width - 2 * padding
+        const dataHeight = height - 2 * padding
+        const stepX = dataWidth / (learningData.value.dates.length - 1)
+        
+        ctx.strokeStyle = '#409EFF'
+        ctx.lineWidth = 3
+        ctx.fillStyle = '#409EFF'
+        
+        ctx.beginPath()
+        learningData.value.dates.forEach((date, index) => {
+            const x = padding + index * stepX
+            const y = height - padding - (learningData.value.wordCounts[index] / maxValue) * dataHeight
+            
+            if (index === 0) {
+                ctx.moveTo(x, y)
+            } else {
+                ctx.lineTo(x, y)
+            }
+            
+            // 绘制数据点
+            ctx.beginPath()
+            ctx.arc(x, y, 4, 0, 2 * Math.PI)
+            ctx.fill()
+            ctx.beginPath()
+        })
+        ctx.stroke()
+        
+        // 绘制X轴标签
+        ctx.fillStyle = '#666'
+        ctx.font = '12px Arial'
+        ctx.textAlign = 'center'
+        learningData.value.dates.forEach((date, index) => {
+            const x = padding + index * stepX
+            const d = new Date(date)
+            const label = `${d.getMonth() + 1}/${d.getDate()}`
+            ctx.fillText(label, x, height - padding + 20)
+        })
+        
+        // 绘制Y轴标签
+        ctx.textAlign = 'right'
+        for (let i = 0; i <= 5; i++) {
+            const y = height - padding - (i / 5) * dataHeight
+            const value = Math.round((i / 5) * maxValue)
+            ctx.fillText(value.toString(), padding - 10, y + 4)
+        }
+        
+        console.log('Canvas图表渲染完成')
+    }
+
+    // 关闭记录对话框
+    function handleCloseRecordDialog() {
+        showRecordDialog.value = false
     }
 
 </script>
@@ -485,6 +827,73 @@
             color: white;
         }
 
+    /* 学习记录对话框样式 */
+    .record-container {
+        padding: 20px;
+    }
+
+    .chart-container {
+        width: 100%;
+        height: 400px;
+        margin-bottom: 20px;
+        border-radius: 8px;
+        background-color: #fafafa;
+    }
+
+    .record-summary {
+        display: flex;
+        justify-content: space-around;
+        padding: 20px;
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        border: 1px solid #e9ecef;
+    }
+
+    .summary-item {
+        text-align: center;
+    }
+
+    .summary-label {
+        display: block;
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 8px;
+    }
+
+    .summary-value {
+        display: block;
+        font-size: 24px;
+        font-weight: bold;
+        color: #409EFF;
+    }
+
+    /* 对话框样式优化 */
+    :deep(.el-dialog) {
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    :deep(.el-dialog__header) {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+        padding: 20px;
+    }
+
+    :deep(.el-dialog__title) {
+        font-size: 18px;
+        font-weight: bold;
+        color: #333;
+    }
+
+    :deep(.el-dialog__body) {
+        padding: 0;
+    }
+
+    :deep(.el-dialog__footer) {
+        padding: 15px 20px;
+        border-top: 1px solid #e9ecef;
+        background-color: #f8f9fa;
+    }
 
 </style>
 
