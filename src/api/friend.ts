@@ -62,6 +62,8 @@ export const FriendsAPI = {
       name: it.friendName,
       avatar: it.friendAvatarUrl,
     }));
-    return { data: normalized };
+    return { data: normalized }; 
   },
+
+  getUserPosts: (userId: string) => api.get(`/api/Post/user/${userId}`),
 };
