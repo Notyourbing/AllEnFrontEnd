@@ -38,14 +38,133 @@
                 <el-button type="primary" plain class="block-button" @click="showLearningRecord">📊 我的记录</el-button>
             </div>
 
-            <!-- 右侧区域 -->
-            <div class="right-section">
+            <div class="right-section friends-circle">
+                <!-- 朋友圈标题和发布按钮 -->
+                <div class="circle-header">
+                    <h2>朋友圈</h2>
+                    <el-button type="primary" @click="showCreatePost = true">
+                        ➕ 发动态
+                    </el-button>
+                </div>
+
+                <!-- 朋友圈滚动区域 -->
                 <div class="posts-container">
-                    <h3>我的帖子</h3>
-                    <div class="posts-list">
-                        <div class="post-item" v-for="post in posts" :key="post.id">
-                            <h4>{{ post.title }}</h4>
-                            <p>{{ post.content }}</p>
+                    <div 
+                        v-for="post in feedPosts" 
+                        :key="post.id" 
+                        class="post-item"
+                    >
+                        <!-- 用户信息 -->
+                        <div class="post-header">
+                            <el-avatar :size="40" :src="post.avatarUrl" />
+                            <div class="user-info">
+                                <h4>{{ post.username }}</h4>
+                                <span class="post-time">{{ formatTime(post.createdAt) }}</span>
+                            </div>
+                        </div>
+
+                        <!-- 删除按钮放在右上角 -->
+                        <div class="post-actions" v-if="post.userId === user.Id">
+                            <el-button 
+                                type="text" 
+                                size="small" 
+                                class="delete-button"
+                                @click="confirmDeletePost(post)"
+                            >
+                                删除
+                            </el-button>
+                        </div>
+
+                        <!-- 帖子内容 -->
+                        <div class="post-content">
+                            <div v-if="post.content" class="post-text">{{ post.content }}</div>
+                            <div v-if="post.imageUrl" class="post-image">
+                                <el-image 
+                                    :src="post.imageUrl" 
+                                    fit="cover"
+                                    :preview-src-list="[post.imageUrl]"
+                                />
+                            </div>
+                        </div>
+
+                        <!-- 帖子底部统计和操作 -->
+                        <div class="post-footer">
+                            <div class="post-stats">
+                                <span @click="toggleComments(post)" class="clickable-stat">{{ post.likesCount || 0 }} 点赞</span>
+                                <span @click="toggleComments(post)" class="clickable-stat">{{ post.commentsCount || 0 }} 评论</span>
+                            </div>
+                            <div class="action-buttons">
+                                <button 
+                                    class="like-button" 
+                                    :class="{ liked: post.isLiked }" 
+                                    @click="toggleLike(post)"
+                                >
+                                    ♥ 点赞
+                                </button>
+                                <button 
+                                    class="comment-button" 
+                                    @click="toggleComments(post)"
+                                >
+                                    💬 {{ post.showComments ? '收起评论' : '评论' }}
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 评论区域 -->
+                        <div v-if="post.showComments" class="comments-section">
+                            <!-- 评论列表 -->
+                            <div v-if="post.comments && post.comments.length > 0" class="comments-list">
+                                <div 
+                                    v-for="comment in post.comments" 
+                                    :key="comment.id"
+                                    class="comment-item"
+                                >
+                                    <div class="comment-header">
+                                        <el-avatar :size="20" :src="comment.avatarUrl" class="comment-avatar" />
+                                        <div class="comment-body">
+                                            <div class="comment-first-line">
+                                                <span class="comment-user">{{ comment.username || '匿名用户' }}:</span>
+                                                <div class="comment-right">
+                                                    <span class="comment-time">{{ formatTime(comment.createdAt) }}</span>
+                                                    <!-- 添加删除按钮 - 只有评论作者能看到 -->
+                                                    <el-button 
+                                                        v-if="comment.userId === user.Id"
+                                                        type="text" 
+                                                        size="small" 
+                                                        class="comment-delete-button"
+                                                        @click="confirmDeleteComment(post, comment)"
+                                                    >
+                                                        删除
+                                                    </el-button>
+                                                </div>
+                                            </div>
+                                            <div class="comment-content">{{ comment.content || '内容为空' }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div v-else-if="post.commentsLoaded" class="no-comments">
+                                暂无评论
+                            </div>
+                            <div v-else class="loading-comments">
+                                正在加载评论...
+                            </div>
+
+                            <!-- 评论输入框 -->
+                            <div class="comment-input">
+                                <el-input
+                                    v-model="post.newComment"
+                                    type="textarea"
+                                    :rows="2"
+                                    :autosize="{ minRows: 2, maxRows: 4 }"
+                                    placeholder="写评论..."
+                                    @keyup.ctrl.enter="addComment(post)"
+                                    @keyup.meta.enter="addComment(post)"
+                                />
+                                <el-button @click="addComment(post)" type="primary" size="small">
+                                    发送
+                                </el-button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -59,6 +178,62 @@
                 💬 反馈入口
             </el-button>
         </el-tooltip>
+
+        <!-- 发布帖子对话框 -->
+        <el-dialog 
+            v-model="showCreatePost" 
+            title="发布动态" 
+            width="500px"
+            @close="resetCreateForm"
+        >
+            <div class="create-post-form">
+                <el-input
+                    v-model="newPost.content"
+                    type="textarea"
+                    :rows="4"
+                    placeholder="分享你的想法..."
+                    maxlength="500"
+                    show-word-limit
+                />
+                
+                <!---
+                <div class="image-upload-section">
+                    <el-upload
+                        class="image-uploader"
+                        :show-file-list="false"
+                        :before-upload="beforeImageUpload"
+                        action="#"
+                        :http-request="handleImageUpload"
+                    >
+                        <div v-if="newPost.imageUrl" class="uploaded-image">
+                            <el-image :src="newPost.imageUrl" fit="cover" />
+                            <div class="image-overlay">
+                                <el-button type="danger" size="small" circle @click.stop="removeImage">
+                                    ✕
+                                </el-button>
+                            </div>
+                        </div>
+                        <div v-else class="upload-placeholder">
+                            <span>📷 添加图片</span>
+                        </div>
+                    </el-upload>
+                </div>
+                -->
+            </div>
+            
+            <template #footer>
+                <el-button @click="showCreatePost = false">取消</el-button>
+                <el-button 
+                    type="primary" 
+                    @click="publishPost"
+                    :loading="publishing"
+                    :disabled="!newPost.content.trim() && !newPost.imageUrl"
+                >
+                    发布
+                </el-button>
+            </template>
+        </el-dialog>
+
 
         <!-- 学习记录对话框 -->
         <el-dialog
@@ -91,7 +266,8 @@
     import { useRoute, useRouter } from 'vue-router' // 引入 router
     import { getCoinBalance, dailySignIn } from '@/api';
     import api from '../utils/axios'
-    import { ElMessage } from 'element-plus'
+    import axios from '../utils/axios'
+    import { ElMessage, ElMessageBox } from 'element-plus'
 
     const editing = ref(false)
     const route = useRoute()
@@ -128,6 +304,17 @@
     const learningData = ref({
         dates: [],
         wordCounts: []
+    })
+
+    const feedPosts = ref([])
+    const showCreatePost = ref(false)
+    const publishing = ref(false)
+    const loading = ref(false)
+    const hasMore = ref(true)
+
+    const newPost = ref({
+        content: '',
+        imageUrl: ''
     })
 
     onMounted(async () => {
@@ -183,6 +370,10 @@
             if(user.value.username===undefined)
             router.push('/')
         }
+        
+        // 初始加载朋友圈帖子
+        await loadFeedPosts()
+        //await initFeedData()
     })
 
     watch(() => route.fullPath, () => {
@@ -565,7 +756,467 @@
     function handleCloseRecordDialog() {
         showRecordDialog.value = false
     }
+    
+    // 加载朋友圈数据
+    async function loadFeedPosts() {
+        loading.value = true
+        try {
+            console.log('开始加载朋友圈数据...')
+            const response = await api.get('/api/Post')
+            console.log('API响应:', response)
+            
+            if (response.data && response.data.success && Array.isArray(response.data.data)) {
+                feedPosts.value = await Promise.all(
+                    response.data.data.map(async (post) => {
+                        // 为每个帖子获取评论数量
+                        let commentsCount = 0
+                        try {
+                            const commentsResponse = await api.get(`/api/Comment/post/${post.id}`)
+                            console.log(`帖子 ${post.id} 评论API响应:`, commentsResponse)
+                            
+                            // 修改这里：适配你的API格式
+                            if (commentsResponse.data && commentsResponse.data.success) {
+                                if (Array.isArray(commentsResponse.data.data)) {
+                                    // 如果data是数组
+                                    commentsCount = commentsResponse.data.data.length
+                                } else if (commentsResponse.data.data) {
+                                    // 如果data是单个对象，说明有1条评论
+                                    commentsCount = 1
+                                }
+                            }
+                        } catch (error) {
+                            console.log(`获取帖子${post.id}评论数量失败:`, error)
+                        }
+                        
+                        return {
+                            ...post,
+                            showComments: false,
+                            newComment: '',
+                            comments: [],
+                            commentsCount: commentsCount,
+                            commentsLoaded: false
+                        }
+                    })
+                )
+                console.log('加载到的帖子数量:', feedPosts.value.length)
+            } else {
+                console.warn('API返回数据格式异常:', response)
+                feedPosts.value = []
+            }
+            
+        } catch (error) {
+            console.error('加载朋友圈数据失败:', error)
+            ElMessage.error('加载朋友圈数据失败，请检查网络连接')
+            feedPosts.value = []
+        } finally {
+            loading.value = false
+        }
+    }
 
+
+
+    async function confirmDeletePost(post) {
+        try{
+            await ElMessageBox.confirm(
+                '确定要删除这条动态吗？删除后无法恢复。',
+                '确认删除',
+                {
+                    confirmButtonText: '确定删除',
+                    cancelButtonText: '取消',
+                    type: 'warning',
+                    confirmButtonClass: 'el-button--danger'
+                }
+            )
+            
+            await deletePost(post)
+        }catch{
+            // 用户取消删除
+        }
+    }
+    
+    async function deletePost(post) {
+        try {
+            const token = localStorage.getItem('token')
+            
+            await api.delete(`/api/Post/${post.id}`, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            })
+            
+            // 从本地列表中移除
+            const index = feedPosts.value.findIndex(p => p.id === post.id)
+            if (index !== -1) {
+                feedPosts.value.splice(index, 1)
+            }
+            
+            ElMessage.success('动态删除成功')
+            
+        } catch (error) {
+            console.error('删除失败:', error)
+            if (error.response?.status === 403) {
+                ElMessage.error('没有权限删除此动态')
+            } else if (error.response?.status === 404) {
+                ElMessage.error('动态不存在或已被删除')
+            } else {
+                ElMessage.error('删除失败，请重试')
+            }
+        }
+    }
+
+    // 格式化时间
+    function formatTime(timeString) {
+        if (!timeString) return ''
+        
+        try {
+            const date = new Date(timeString)
+            
+            // 检查是否为有效日期
+            if (isNaN(date.getTime())) {
+                return '时间格式错误'
+            }
+            
+            const now = new Date()
+            const diff = now - date
+            const seconds = Math.floor(diff / 1000)
+            const minutes = Math.floor(seconds / 60)
+            const hours = Math.floor(minutes / 60)
+            const days = Math.floor(hours / 24)
+            
+            if (seconds < 60) {
+                return '刚刚'
+            } else if (minutes < 60) {
+                return `${minutes}分钟前`
+            } else if (hours < 24) {
+                return `${hours}小时前`
+            } else if (days < 30) {
+                return `${days}天前`
+            } else {
+                return date.toLocaleDateString()
+            }
+        } catch (error) {
+            console.error('时间格式化错误:', error)
+            return '时间格式错误'
+        }
+    }
+
+
+    // 点赞功能
+    async function toggleLike(post) {
+        if (post.liking) return
+        
+        post.liking = true
+        
+        try {
+            const token = localStorage.getItem('token')
+            const response = await api.post(`/api/Like/${post.id}`, {}, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            })
+            
+            post.isLiked = !post.isLiked
+            
+            if (post.isLiked) {
+                post.likesCount = (post.likesCount || 0) + 1
+                ElMessage.success('点赞成功')
+            } else {
+                post.likesCount = Math.max((post.likesCount || 0) - 1, 0)
+                ElMessage.success('取消点赞')
+            }
+            
+        } catch (error) {
+            console.error('点赞失败:', error)
+            ElMessage.error('操作失败，请重试')
+        } finally {
+            post.liking = false
+        }
+    }
+
+    // 切换评论显示
+    async function toggleComments(post) {
+        post.showComments = !post.showComments
+        
+        // 如果是展开评论且还未加载过评论，则加载评论
+        if (post.showComments && !post.commentsLoaded) {
+            console.log('开始加载评论，帖子ID:', post.id)
+            await loadComments(post)
+            post.commentsLoaded = true
+        }
+    }
+
+    // 添加评论
+    async function addComment(post) {
+        if (!post.newComment || !post.newComment.trim()) {
+            ElMessage.warning('请输入评论内容')
+            return
+        }
+        
+        try {
+            const token = localStorage.getItem('token')
+            
+            const response = await api.post('/api/Comment', {
+                postId: post.id,
+                content: post.newComment.trim()
+            }, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            })
+            
+            if (response.data && response.data.success) {
+                // 确保 comments 数组存在
+                if (!post.comments) {
+                    post.comments = []
+                }
+                
+                const newComment = response.data.data
+                
+                // 修改这里：添加到最后面（最新的在下面）
+                post.comments.push(newComment)
+                post.commentsCount = (post.commentsCount || 0) + 1
+                post.newComment = ''
+                post.commentsLoaded = true
+                
+                ElMessage.success('评论成功')
+            }
+            
+        } catch (error) {
+            console.error('评论失败:', error)
+            if (error.response?.status === 401) {
+                ElMessage.error('请先登录')
+            } else if (error.response?.status === 404) {
+                ElMessage.error('帖子不存在')
+            } else {
+                ElMessage.error('评论失败，请重试')
+            }
+        }
+    }
+
+    // 加载评论
+    async function loadComments(post) {
+        try {
+            console.log(`正在加载帖子 ${post.id} 的评论...`)
+            const response = await api.get(`/api/Comment/post/${post.id}`)
+            
+            if (response.data && response.data.success) {
+                if (Array.isArray(response.data.data)) {
+                    // 修改这里：按时间正序排列（最早的在前面，最新的在后面）
+                    post.comments = response.data.data.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+                    post.commentsCount = response.data.data.length
+                } else if (response.data.data) {
+                    post.comments = [response.data.data]
+                    post.commentsCount = 1
+                } else {
+                    post.comments = []
+                    post.commentsCount = 0
+                }
+                post.commentsLoaded = true
+            } else {
+                post.comments = []
+                post.commentsCount = 0
+            }
+            
+        } catch (error) {
+            console.error(`加载评论失败:`, error)
+            post.comments = []
+            post.commentsCount = 0
+            if (error.response?.status !== 404) {
+                ElMessage.error('加载评论失败')
+            }
+        }
+    }
+
+    // 删除评论
+    async function confirmDeleteComment(post, comment) {
+        try {
+            await ElMessageBox.confirm(
+                '确定要删除这条评论吗？删除后无法恢复。',
+                '确认删除',
+                {
+                    confirmButtonText: '确定删除',
+                    cancelButtonText: '取消',
+                    type: 'warning',
+                    confirmButtonClass: 'el-button--danger'
+                }
+            )
+            
+            await deleteComment(post, comment)
+        } catch {
+            // 用户取消删除
+        }
+    }
+
+    // 删除评论
+    async function deleteComment(post, comment) {
+        try {
+            const token = localStorage.getItem('token')
+            
+            await api.delete(`/api/Comment/${comment.id}`, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            })
+            
+            // 从本地评论列表中移除
+            const index = post.comments.findIndex(c => c.id === comment.id)
+            if (index !== -1) {
+                post.comments.splice(index, 1)
+                post.commentsCount = Math.max((post.commentsCount || 0) - 1, 0)
+            }
+            
+            ElMessage.success('评论删除成功')
+            
+        } catch (error) {
+            console.error('删除评论失败:', error)
+            if (error.response?.status === 403) {
+                ElMessage.error('没有权限删除此评论')
+            } else if (error.response?.status === 404) {
+                ElMessage.error('评论不存在或已被删除')
+            } else {
+                ElMessage.error('删除失败，请重试')
+            }
+        }
+    }
+
+    // 发布帖子
+    async function publishPost() {
+        if (!newPost.value.content.trim() && !newPost.value.imageUrl) {
+            ElMessage.warning('请输入内容或添加图片')
+            return
+        }
+        
+        publishing.value = true
+        try {
+            console.log('发布帖子:', newPost.value)
+            
+            const token = localStorage.getItem('token');
+
+            const postData = {
+                content: newPost.value.content.trim(),
+                imageUrl: newPost.value.imageUrl || ''
+            }
+
+            const response = await api.post('/api/Post', postData, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            })
+            console.log('帖子发布成功:', response)
+            
+            ElMessage.success('发布成功')
+            showCreatePost.value = false
+            resetCreateForm()
+            
+            // 重新加载帖子列表以获取最新数据
+            await loadFeedPosts()
+            
+        } catch (error) {
+            console.error('发布失败:', error)
+            ElMessage.error('发布失败，请重试')
+        } finally {
+            publishing.value = false
+        }
+    }
+
+
+    // 图片上传前验证
+    function beforeImageUpload(file) {
+        const isImage = file.type.startsWith('image/')
+        const isLt5M = file.size / 1024 / 1024 < 5
+        
+        if (!isImage) {
+            ElMessage.error('只能上传图片文件!')
+            return false
+        }
+        if (!isLt5M) {
+            ElMessage.error('图片大小不能超过 5MB!')
+            return false
+        }
+        return true
+    }
+
+    // 处理图片上传
+    async function handleImageUpload(options) {
+        const file = options.file
+        
+        try {
+            // 转换为base64预览
+            const reader = new FileReader()
+            reader.onload = (e) => {
+                newPost.value.imageUrl = e.target.result
+                ElMessage.success('图片添加成功')
+            }
+            reader.readAsDataURL(file)
+            
+            // 这里可以添加真实的图片上传逻辑
+            // const imageUrl = await uploadImage(file)
+            // newPost.value.imageUrl = imageUrl
+            
+        } catch (error) {
+            console.error('图片上传失败:', error)
+            ElMessage.error('图片上传失败')
+        }
+    }
+
+    // 移除图片
+    function removeImage() {
+        newPost.value.imageUrl = ''
+        ElMessage.success('图片已移除')
+    }
+
+    // 重置发布表单
+    function resetCreateForm() {
+        newPost.value = {
+            content: '',
+            imageUrl: ''
+        }
+    }
+
+    // 加载更多帖子
+    async function loadMorePosts() {
+        if (loading.value || !hasMore.value) return
+        
+        loading.value = true
+        try {
+            // 模拟API延迟
+            await new Promise(resolve => setTimeout(resolve, 1000))
+            
+            // 这里可以调用真实API
+            // const morePosts = await getMorePosts(feedPosts.value.length)
+            
+            // 模拟加载更多数据
+            const morePosts = [
+                {
+                    id: Date.now() + Math.random(),
+                    username: '新用户' + Math.floor(Math.random() * 100),
+                    avatarUrl: `https://via.placeholder.com/40x40/FF6B6B/fff?text=新`,
+                    content: '这是新加载的帖子内容 ' + Math.floor(Math.random() * 1000),
+                    createdAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000).toISOString(),
+                    likesCount: Math.floor(Math.random() * 20),
+                    commentsCount: Math.floor(Math.random() * 10),
+                    isLiked: false,
+                    showComments: false,
+                    newComment: '',
+                    comments: []
+                }
+            ]
+            
+            if (morePosts.length > 0) {
+                feedPosts.value.push(...morePosts)
+            }
+            
+            // 模拟没有更多数据的情况
+            if (feedPosts.value.length >= 20) {
+                hasMore.value = false
+            }
+            
+        } catch (error) {
+            console.error('加载更多失败:', error)
+            ElMessage.error('加载失败，请重试')
+        }
+        loading.value = false
+    }
 </script>
 
 <style scoped>
@@ -680,12 +1331,15 @@
         display: flex;
         gap: 40px;
         align-items: flex-start; 
-        flex-wrap: wrap; 
+        flex-wrap: nowrap; 
+        min-width: 0;
     }
 
     /* 左侧区域 */
     .left-section {
-        flex: 1.3;
+        flex: 0 0 350px; /* 使用固定宽度而不是flex: 1.3 */
+        min-width: 300px; /* 最小宽度 */
+        max-width: 400px; /* 最大宽度 */
         background-color: #fff;
         border-radius: 16px;
         padding: 20px;
@@ -694,7 +1348,8 @@
         gap: 10px;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         overflow: auto;
-        height: 30%;
+        height: fit-content;
+        max-height: 75vh;
     }
 
     .block-button {
@@ -725,7 +1380,9 @@
 
     /* 右侧区域 */
     .right-section {
-        flex: 1.7;
+        flex: 1;
+        min-width: 0; /* 重要：允许flex项目缩小 */
+        width: 0; /* 配合flex使用 */
         height: 75vh;
         background-color: #fff;
         border-radius: 16px;
@@ -734,8 +1391,8 @@
         flex-direction: column;
         gap: 20px;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        overflow: hidden; /* 防止溢出影响布局 */
     }
-
     /* 滚动帖子容器 */
     .posts-container {
         display: flex;
@@ -895,5 +1552,615 @@
         background-color: #f8f9fa;
     }
 
-</style>
+    .friends-circle {
+        max-width: 100%;
+        margin: 0;
+        background: #f5f5f5;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden; /* 确保内容不会超出圆角边界 */
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); /* 可选：添加阴影效果 */
+    }
 
+    /* 顶部操作栏 - 改为白色背景 */
+    .friends-circle .circle-header {
+        background: white;
+        padding: 16px 20px;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        border-radius: 8px 8px 8px 8px; /* 只有顶部圆角 */
+    }
+
+    .friends-circle .circle-header h2 {
+        margin: 0;
+        color: #333;
+        font-size: 18px;
+        font-weight: 500;
+    }
+
+    /* 发布按钮样式 */
+    .friends-circle .el-button--primary {
+        background: #07c160;
+        border-color: #07c160;
+        border-radius: 4px;
+        font-size: 14px;
+        color: white;
+    }
+
+    /* 帖子列表容器 - 添加滚动 */
+    .friends-circle .posts-container {
+        flex: 1;
+        overflow-y: auto;
+        background: white;
+        padding: 0;
+        min-height: 0; /* 重要：允许容器缩小 */
+    }
+
+    /* 自定义滚动条样式 */
+    .friends-circle .posts-container::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .friends-circle .posts-container::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+    }
+
+    .friends-circle .posts-container::-webkit-scrollbar-thumb {
+        background: #c1c1c1;
+        border-radius: 4px;
+    }
+
+    .friends-circle .posts-container::-webkit-scrollbar-thumb:hover {
+        background: #a8a8a8;
+    }
+
+    /* 单个帖子样式 */
+    .friends-circle .post-item {
+        background: white;
+        margin-bottom: 0;
+        border-radius: 0;
+        box-shadow: none;
+        border: none;
+        border-bottom: 1px solid #f0f0f0;
+        padding: 15px 20px;
+        min-width: 0;
+        overflow: hidden;
+        box-sizing: border-box;
+}
+
+    .friends-circle .post-item:hover {
+        background: #fafafa;
+    }
+
+    .friends-circle .post-item .el-card__body {
+        padding: 0;
+    }
+
+    /* 帖子头部 - 保持原有的水平布局 */
+    .friends-circle .post-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 15px;
+        position: relative;
+    }
+
+    .friends-circle .post-header .el-avatar {
+        margin-right: 0;
+        flex-shrink: 0;
+        width: 40px;
+        height: 40px;
+    }
+
+    /* 用户信息区域 - 垂直布局 */
+    .friends-circle .user-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-right: auto;
+        text-align: left;
+    }
+
+    .friends-circle .user-info h4 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: #576b95;
+        line-height: 1.2;
+        text-align: left;
+    }
+
+    .friends-circle .post-time {
+        font-size: 12px;
+        color: #999;
+        margin: 0;
+        line-height: 1;
+        margin-top: 2px;
+        text-align: left;
+    }
+
+    /* 删除按钮 - 放在右上角 */
+    .friends-circle .post-actions {
+        position: absolute;
+        top: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+    }
+
+    /* 删除按钮样式 */
+    .friends-circle .delete-button {
+        color: #909399;
+        padding: 4px 8px;
+        border-radius: 4px;
+        transition: all 0.2s;
+        font-size: 13px;
+        border: none;
+        background: none;
+        cursor: pointer;
+    }
+
+    .friends-circle .delete-button:hover {
+        color: #f56c6c;
+        background-color: #fef0f0;
+    }
+
+    /* 删除按钮图标 */
+    .friends-circle .delete-button .el-icon {
+        margin-right: 4px;
+        font-size: 12px;
+    }
+
+    /* 帖子内容 */
+    .friends-circle .post-content {
+        margin: 0 0 12px 52px;
+        padding-left: 0;
+        min-width: 0;
+        overflow: hidden;
+        max-width: calc(100% - 52px); /* 减去左边距 */
+        text-align: left;
+    }
+
+
+    /* 帖子底部操作区 - 也要对齐 */
+    .friends-circle .post-footer {
+        padding-left: 52px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 8px;
+    }
+
+    /* 修复帖子内容中的文本换行 */
+    .friends-circle .post-text {
+        font-size: 16px;
+        line-height: 1.5;
+        color: #191919;
+        margin: 0 0 10px 0;
+        word-wrap: break-word;
+        word-break: break-all; /* 强制长单词换行 */
+        overflow-wrap: break-word;
+        white-space: pre-wrap;
+        max-width: 100%;
+        text-align: left;
+        hyphens: auto; /* 自动断字 */
+    }
+
+    .friends-circle .post-image {
+        margin-bottom: 10px;
+    }
+
+    .friends-circle .post-image .el-image {
+        max-width: 100%;
+        border-radius: 6px;
+        cursor: pointer;
+        max-height: 300px;
+        object-fit: cover;
+    }
+
+    /* 点赞评论统计 */
+    .friends-circle .post-stats {
+        display: flex;
+        gap: 15px;
+        font-size: 13px;
+        color: #999;
+    }
+
+    .friends-circle .post-stats span {
+        cursor: pointer;
+    }
+
+    .friends-circle .post-stats span:hover {
+        color: #576b95;
+    }
+
+    /* 点赞按钮 */
+    .friends-circle .like-button {
+        background: none;
+        border: none;
+        color: #999;
+        font-size: 13px;
+        cursor: pointer;
+        padding: 4px 8px;
+        display: flex;
+        align-items: center;
+        border-radius: 4px;
+        transition: all 0.2s;
+    }
+
+    .friends-circle .like-button:hover {
+        background: #f0f0f0;
+        color: #576b95;
+    }
+
+    .friends-circle .like-button.liked {
+        color: #fa5151;
+        background: #fef0f0;
+    }
+
+    /* 评论区域 - 微信风格 */
+    .friends-circle .comments-section {
+        background: #f0f0f0;
+        padding: 8px 12px;
+        margin: 8px 0 0 52px;
+        border-radius: 4px;
+        border: none;
+    }
+
+
+    /* 评论列表 */
+    .friends-circle .comments-list {
+        margin-bottom: 8px;
+    }
+
+
+    /* 评论项 - 微信风格的紧凑布局 */
+    .friends-circle .comment-item {
+        display: block;
+        margin-bottom: 12px;
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    .friends-circle .comment-item:last-child {
+        margin-bottom: 0;
+    }
+
+    /* 评论头部（头像+内容区域） */
+    .friends-circle .comment-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    /* 评论头像 */
+    .friends-circle .comment-avatar {
+        flex-shrink: 0;
+        width: 20px !important;
+        height: 20px !important;
+    }
+
+    /* 评论主体区域 */
+    .friends-circle .comment-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    /* 评论右侧区域（时间+删除按钮） */
+    .friends-circle .comment-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    /* 评论删除按钮 */
+    .friends-circle .comment-delete-button {
+        color: #909399;
+        padding: 2px 4px;
+        border-radius: 2px;
+        transition: all 0.2s;
+        font-size: 11px;
+        border: none;
+        background: none;
+        cursor: pointer;
+        min-width: auto;
+        height: auto;
+    }
+
+    .friends-circle .comment-delete-button:hover {
+        color: #f56c6c;
+        background-color: #fef0f0;
+    }
+
+    .friends-circle .comment-delete-button:focus {
+        outline: none;
+    }
+
+    /* 第一行：昵称和时间 */
+    .friends-circle .comment-first-line {
+        display: flex;
+        justify-content: space-between; /* 左右对齐 */
+        align-items: center;
+        width: 100%;
+        gap: 8px;
+    }
+
+    /* 评论用户名 - 左对齐 */
+    .friends-circle .comment-user {
+        font-weight: 500;
+        color: #576b95;
+        cursor: pointer;
+        font-size: 14px;
+        line-height: 1.2;
+        flex-shrink: 0; /* 防止被压缩 */
+    }
+
+    .friends-circle .comment-user:hover {
+        text-decoration: underline;
+    }
+
+    /* 评论时间 - 右对齐 */
+    .friends-circle .comment-time {
+        font-size: 11px;
+        color: #999;
+        line-height: 1.2;
+        flex-shrink: 0; /* 防止被压缩 */
+        margin-left: auto; /* 确保右对齐 */
+    }
+
+    /* 评论内容 - 第二行，左对齐，可换行 */
+    .friends-circle .comment-content {
+        color: #191919;
+        line-height: 1.4;
+        word-wrap: break-word;
+        word-break: break-word;
+        white-space: pre-wrap;
+        font-size: 14px;
+        text-align: left;
+        margin: 0;
+    }
+
+    /* 评论用户名（包含冒号） */
+    .friends-circle .comment-user {
+        font-weight: 500;
+        color: #576b95;
+        cursor: pointer;
+    }
+
+    .friends-circle .comment-user:hover {
+        text-decoration: underline;
+    }
+
+    /* 分隔符冒号 */
+    .friends-circle .comment-colon {
+        color: #576b95;
+        display: inline;
+        margin: 0 2px 0 0; /* 冒号后面留小间距 */
+    }
+
+    /* 评论文本内容 */
+    .friends-circle .comment-text {
+        color: #191919;
+        line-height: 1.4;
+        word-wrap: break-word;
+        word-break: break-word;
+        white-space: pre-wrap; /* 保持换行 */
+    }
+
+    /* 评论时间 */
+    .friends-circle .comment-time {
+        font-size: 11px;
+        color: #999;
+        margin: 2px 0 0 0;
+        line-height: 1;
+    }
+
+
+    /* 暂无评论和加载状态 */
+    .friends-circle .no-comments,
+    .friends-circle .loading-comments {
+        text-align: center;
+        color: #999;
+        font-size: 13px;
+        padding: 8px 0;
+        margin-bottom: 8px;
+    }
+
+    /* 可点击的统计数字 */
+    .friends-circle .clickable-stat {
+        cursor: pointer;
+        transition: color 0.2s;
+    }
+
+    .friends-circle .clickable-stat:hover {
+        color: #576b95 !important;
+    }
+
+    /* 操作按钮容器 */
+    .friends-circle .action-buttons {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    /* 评论按钮 */
+    .friends-circle .comment-button {
+        background: none;
+        border: none;
+        color: #999;
+        font-size: 13px;
+        cursor: pointer;
+        padding: 4px 8px;
+        display: flex;
+        align-items: center;
+        border-radius: 4px;
+        transition: all 0.2s;
+    }
+
+    .friends-circle .comment-button:hover {
+        background: #f0f0f0;
+        color: #576b95;
+    }
+
+    /* 评论输入框 */
+    .friends-circle .comment-input {
+        margin-top: 8px;
+        display: flex;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #e0e0e0;
+        align-items: flex-end;
+    }
+
+    .friends-circle .comment-input .el-input {
+        flex: 1;
+    }
+
+    .friends-circle .comment-input .el-textarea__inner {
+        border-radius: 4px;
+        background: white;
+        border: 1px solid #ddd;
+        font-size: 14px;
+        line-height: 1.4;
+        padding: 8px 12px;
+        resize: none; /* 禁止用户调整大小 */
+        min-height: 60px; /* 最小高度 */
+        max-height: 120px; /* 最大高度 */
+        word-wrap: break-word;
+        white-space: pre-wrap; /* 保留换行 */
+        font-family: inherit;
+        transition: border-color 0.2s;
+    }
+
+    .friends-circle .comment-input .el-textarea__inner:focus {
+        border-color: #07c160;
+        outline: none;
+    }
+
+    .friends-circle .comment-input .el-input__wrapper {
+        border-radius: 4px;
+        background: white;
+        border: 1px solid #ddd;
+        font-size: 14px;
+    }
+
+    .friends-circle .comment-input .el-button {
+        border-radius: 4px;
+        background: #07c160;
+        border-color: #07c160;
+        font-size: 13px;
+        height: 32px;
+        padding: 0 16px;
+        flex-shrink: 0; /* 按钮不缩小 */
+        align-self: flex-end; /* 按钮对齐到底部 */
+    }
+
+    .friends-circle .create-post {
+        background: white;
+        margin: 0;
+        padding: 20px;
+        border-radius: 12px; /* 中等圆角 */
+        margin-bottom: 20px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+
+    /* 发布帖子对话框样式 */
+    .friends-circle .create-post-form {
+        padding: 10px 0;
+    }
+
+    .friends-circle .create-post-form .el-textarea__inner {
+        border-radius: 4px;
+        border: 1px solid #dcdfe6;
+        min-height: 120px;
+        resize: vertical;
+        font-size: 16px;
+        line-height: 1.5;
+    }
+
+    .friends-circle .create-post-form .el-textarea__inner:focus {
+        border-color: #07c160;
+    }
+
+    /* 加载更多和底部内容 */
+    .friends-circle .load-more {
+        text-align: center;
+        padding: 20px;
+    }
+
+    .friends-circle .no-more {
+        text-align: center;
+        padding: 20px;
+        color: #999;
+        font-size: 14px;
+    }
+
+    @media (max-width: 1200px) {
+        .main-container {
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .left-section {
+            flex: none;
+            width: 100%;
+            max-width: none;
+            min-width: auto;
+            height: auto;
+            max-height: none;
+        }
+        
+        .right-section {
+            flex: none;
+            width: 100%;
+            min-width: auto;
+        }
+    }
+
+    /* 响应式样式 */
+    @media (max-width: 768px) {
+        .friends-circle .comments-section {
+            margin-left: 48px;
+            padding: 6px 10px;
+        }
+        
+        .friends-circle .comment-content {
+            font-size: 13px;
+        }
+        
+        .friends-circle .comment-time {
+            font-size: 10px;
+        }
+        
+        .friends-circle .comment-avatar {
+            width: 18px !important;
+            height: 18px !important;
+        }
+
+        .friends-circle .comment-input {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        
+        .friends-circle .comment-input .el-button {
+            align-self: flex-end;
+            width: 60px;
+            margin-top: 8px;
+        }
+    }
+
+</style>
