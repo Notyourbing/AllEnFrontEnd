@@ -13,16 +13,20 @@
     </div>
     <!-- 单词卡片脚注部分 -->
     <div class="word-footer">
-      <el-button 
-        size="small" 
-        :type="word.bookmarked ? 'warning' : 'text'" 
-        @click="toggleBookmark(word)"
-        class="bookmark-btn">
-        <el-icon class="bookmark-icon">
-          <StarFilled v-if="word.bookmarked" />
-          <Star v-else />
-        </el-icon>
-      </el-button>
+      <el-tooltip 
+        :content="word.bookmarked ? '从错词本移除' : '添加到错词本'" 
+        placement="top">
+        <el-button 
+          size="small" 
+          :type="word.bookmarked ? 'warning' : 'text'" 
+          @click="toggleBookmark(word)"
+          class="bookmark-btn">
+          <el-icon class="bookmark-icon">
+            <StarFilled v-if="word.bookmarked" />
+            <Star v-else />
+          </el-icon>
+        </el-button>
+      </el-tooltip>
       
       <div class="word-meta">
         <el-tag v-if="word.learned" type="success" size="small">已学</el-tag>
@@ -132,6 +136,7 @@ export default defineComponent({
   min-height: 42px; /* 最小高度保证 */
   display: -webkit-box;
   -webkit-line-clamp: 3;
+  line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -181,6 +186,7 @@ export default defineComponent({
   .example {
     min-height: 36px;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 }
 </style>

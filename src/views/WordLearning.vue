@@ -20,7 +20,7 @@
               <div class="stat-value">{{ learningStats.learnedWords }}</div>
             </div>
             <div class="stat-card">
-              <div class="stat-label">生词本</div>
+              <div class="stat-label">错词本</div>
               <div class="stat-value">{{ learningStats.bookmarkedWords }}</div>
             </div>
           </div>
@@ -72,7 +72,7 @@
                 @click="searchWords('bookmark')" 
                 :loading="loading"
                 :plain="activeTab !== 'bookmark'">
-                生词本
+                错词本
               </el-button>
             </el-button-group>
           </div>
@@ -209,7 +209,7 @@ export default defineComponent({
       }
     };
 
-    // API调用 - 更新单词收藏状态
+    // API调用 - 更新单词错词本状态
     const updateWordBookmarkStatus = async (wordId: number, bookmarked: boolean) => {
       try {
         const response = await fetch(
@@ -226,7 +226,7 @@ export default defineComponent({
         if (!response.ok) throw new Error('Network response was not ok');
         //return await response.json();
       } catch (error) {
-        console.error('Error updating bookmark status:', error);
+        console.error('Error updating error book status:', error);
         throw error;
       }
     };
@@ -642,7 +642,7 @@ export default defineComponent({
         
         // 更新本地状态
         word.bookmarked = !word.bookmarked;
-        const message = word.bookmarked ? '已添加到生词本' : '已从生词本移除';
+        const message = word.bookmarked ? '已添加到错词本' : '已从错词本移除';
         ElMessage.success(message);
         
         // 更新学习统计
@@ -652,12 +652,12 @@ export default defineComponent({
           learningStats.bookmarkedWords--;
         }
         
-        // 如果是生词本标签页且取消了收藏，重新加载单词
+        // 如果是错词本标签页且取消了收藏，重新加载单词
         if (activeTab.value === 'bookmark' && !word.bookmarked) {
           await loadWords();
         }
       } catch (error) {
-        console.error('Error toggling bookmark:', error);
+        console.error('Error toggling error book:', error);
         ElMessage.error('操作失败，请重试');
       }
     };
@@ -790,6 +790,18 @@ export default defineComponent({
             w.id === word.id ? { ...w, learned: true, errorCount: 0 } : w
           );
           
+          // 如果答对了错词本中的单词，从错词本移除
+          if (word.bookmarked) {
+            try {
+              await updateWordBookmarkStatus(word.id, false);
+              word.bookmarked = false;
+              learningStats.bookmarkedWords--;
+              ElMessage.success('答题正确，已从错词本移除');
+            } catch (error) {
+              console.error('Error removing word from error book:', error);
+            }
+          }
+          
           learnedToday.value++;
           learningStats.todayLearned++;
           learningStats.learnedWords++;
@@ -805,6 +817,18 @@ export default defineComponent({
           words.value = words.value.map(w => 
             w.id === word.id ? { ...w, errorCount: w.errorCount + 1 } : w
           );
+          
+          // 自动将答错的单词添加到错词本
+          if (!word.bookmarked) {
+            try {
+              await updateWordBookmarkStatus(word.id, true);
+              word.bookmarked = true;
+              learningStats.bookmarkedWords++;
+              ElMessage.warning('答题错误，已自动添加到错词本');
+            } catch (error) {
+              console.error('Error adding word to error book:', error);
+            }
+          }
         }
       } catch (error) {
         console.error('Error updating word status:', error);
