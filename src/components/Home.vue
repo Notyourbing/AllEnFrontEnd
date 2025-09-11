@@ -655,6 +655,7 @@ const icons = {
 
 .user-info {
   margin-left: 16px;
+  color: black;
 }
 
 .user-name {
@@ -794,6 +795,7 @@ const icons = {
 .quick{
   padding: 4px 2px 8px;
 }
+
 .quick-card{
   cursor: pointer;
   border-radius: 18px;
@@ -807,18 +809,22 @@ const icons = {
   flex-direction: column;
   justify-content: center;
 }
+
 .quick-card:hover{
   transform: translateY(-6px);
   box-shadow: 0 20px 40px rgba(78,127,255,0.2);
 }
+
 .quick-card__icon{
   color: var(--allen-blue);
   margin: 8px auto 6px;
 }
+
 .quick-card__title{
   font-size: 24px; font-weight: 700; color: var(--text-1); margin-top: 2px;
   padding-bottom: 6px;
 }
+
 .quick-card__desc{
   font-size: 13px; color: var(--text-2); margin-top: 4px;
 }
