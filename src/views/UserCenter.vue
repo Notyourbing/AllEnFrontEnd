@@ -1383,7 +1383,7 @@
         flex: 1;
         min-width: 0; /* 重要：允许flex项目缩小 */
         width: 0; /* 配合flex使用 */
-        height: 75vh;
+        max-height: 80vh;
         background-color: #fff;
         border-radius: 16px;
         padding: 20px;
@@ -1393,31 +1393,48 @@
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         overflow: hidden; /* 防止溢出影响布局 */
     }
+
     /* 滚动帖子容器 */
     .posts-container {
-        display: flex;
-        flex-grow: 1;
-        flex-direction: column;
-        height: 400px;
+        flex: 1;
+        min-height: 0; /* 重要：允许容器自适应 */
         border: 1px solid #dcdfe6;
         border-radius: 12px;
-        overflow-y: auto;
+        overflow-y: auto; /* 垂直滚动 */
         background-color: #fafafa;
         padding: 0;
         color: #000;
     }
 
-        .posts-container h3 {
-            position: sticky;
-            top: 0;
-            background-color: #fafafa;
-            margin: 0;
-            padding: 12px 16px;
-            font-size: 20px;
-            font-weight: 600;
-            border-bottom: 1px solid #dcdfe6;
-            z-index: 10;
-        }
+    .posts-container::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .posts-container::-webkit-scrollbar-track {
+        background: #f5f5f5;
+        border-radius: 3px;
+    }
+
+    .posts-container::-webkit-scrollbar-thumb {
+        background: #c0c0c0;
+        border-radius: 3px;
+    }
+
+    .posts-container::-webkit-scrollbar-thumb:hover {
+        background: #a0a0a0;
+    }
+
+    .posts-container h3 {
+        position: sticky;
+        top: 0;
+        background-color: #fafafa;
+        margin: 0;
+        padding: 12px 16px;
+        font-size: 20px;
+        font-weight: 600;
+        border-bottom: 1px solid #dcdfe6;
+        z-index: 10;
+    }
 
     .posts-list {
         display: flex;
@@ -1556,11 +1573,12 @@
         max-width: 100%;
         margin: 0;
         background: #f5f5f5;
-        min-height: 100vh;
+        min-height: 0vh;
         display: flex;
         flex-direction: column;
         overflow: hidden; /* 确保内容不会超出圆角边界 */
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); /* 可选：添加阴影效果 */
+        height: 100%;
     }
 
     /* 顶部操作栏 - 改为白色背景 */
@@ -1624,6 +1642,7 @@
 
     /* 单个帖子样式 */
     .friends-circle .post-item {
+        flex-shrink: 0;
         background: white;
         margin-bottom: 0;
         border-radius: 0;
