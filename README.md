@@ -74,6 +74,10 @@ AllEn/
 └── package.json       # 项目信息及依赖
 ```
 
+## 资源推荐
+
+- 📦 [校园二手交易平台开源项目资源列表](./CAMPUS_SECONDHAND_RESOURCES.md) — 整理了适合写进简历的 Java/Spring Boot 校园二手交易平台开源项目，含仓库链接、技术栈说明和改造建议。
+
 ## 以后提交Pull Request的大致流程
 
 
